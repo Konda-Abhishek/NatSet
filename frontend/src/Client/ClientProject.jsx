@@ -127,7 +127,7 @@ function ClientProject() {
           </p>
         </div>
 
-        {/* Freelancer */}
+        
         <div className="border-l border-white/10 pl-6">
           <p className="text-gray-400 text-sm mb-2">Assigned Freelancer</p>
           <div className="flex items-center gap-3">
@@ -160,7 +160,7 @@ function ClientProject() {
           </div>
         </div>
 
-        {/* Earnings */}
+      
         <div className="border-l border-white/10 pl-6">
           <p className="text-gray-400 text-sm mb-1">Earned / Total Value</p>
           <p className="text-2xl font-bold mb-2">
@@ -215,7 +215,7 @@ function ClientProject() {
         </div>
       </div>
 
-      {/* Task Cards */}
+    
       <div className="space-y-4">
         {tasks.map((task) => {
           const statusStyle = getStatusStyle(task.status);

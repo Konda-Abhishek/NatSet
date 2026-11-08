@@ -17,8 +17,13 @@ const taskSchema = new mongoose.Schema({
       price: Number,
       status: {
         type: String,
-        enum: ["not_started", "in_progress", "completed"],
+        enum: ["not_started", "in_progress", "submitted", "completed"],
         default: "not_started",
+      },
+      submission: {
+        text: String,
+        link: String,
+        submittedAt: String,
       },
     },
   ],
@@ -26,7 +31,7 @@ const taskSchema = new mongoose.Schema({
   clientId: String,
   projectStatus: {
     type: String,
-    enum: ["open", "assigned","completed"],
+    enum: ["open", "assigned", "completed"],
     default: "open",
   },
 });

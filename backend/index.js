@@ -112,7 +112,7 @@ app.post("/chat", async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("❌ Error:", err.message);
+    console.error(" Error:", err.message);
     res.json({
       success: true,
       data: {
@@ -162,7 +162,7 @@ app.post("/save", ensureAuthenticated , async (req, res) => {
     const savedTask = await Task.create({
       ...data,
       clientId : req.user._id});
-    console.log("💾 Saved to MongoDB:", savedTask._id);
+    console.log(" Saved to MongoDB:", savedTask._id);
     res.json({ success: true, id: savedTask._id });
   } catch (err) {
     console.error("❌ Save error:", err.message);
