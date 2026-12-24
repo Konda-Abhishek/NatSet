@@ -2,7 +2,7 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Homepage from "./Homepage";
 import Signup from "./Signup";
 import Login from "./Login";
-import OllamaChat from "./Ollamachat";
+import Logout from "./Logout";
 import ClientLayout from "./Client/ClientLayout";
 import ClientDashboard from "./Client/ClientDashboard";
 import OllamaNewTask from "./Client/OllamaNewTask";
@@ -21,7 +21,7 @@ export default function App() {
         <Route path="/" element={<Homepage />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/chat" element={<OllamaChat />} />
+        <Route path="/logout" element={<Logout />} />
 
         <Route
           path="/client"

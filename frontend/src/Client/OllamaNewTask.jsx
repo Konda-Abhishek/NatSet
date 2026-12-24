@@ -52,7 +52,7 @@ export default function OllamaChat() {
           },
         ]);
       }
-    } catch (err) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         {

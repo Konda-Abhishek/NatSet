@@ -216,3 +216,15 @@ test("a freelancer's own list holds only projects they claimed", async () => {
   assert.ok(!others.body.some((p) => p._id === id));
   assert.equal((await as(client, "get", "/projects/mine")).status, 403);
 });
+
+test("task generation returns 503 when Ollama is down", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("connection refused");
+  });
+  const res = await as(client, "post", "/chat", {
+    messages: [{ role: "user", content: "Build a site" }],
+    budget: 100,
+  });
+  assert.equal(res.status, 503);
+  assert.equal(res.body.data, undefined);
+});

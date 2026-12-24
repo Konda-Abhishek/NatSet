@@ -11,7 +11,7 @@ require("./Models/db.js");
 
 const PORT = process.env.PORT || 3001;
 
-app.use(cors({ origin: "http://localhost:5173" }));
+app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.use(express.json());
 
 app.get("/ping", (req, res) => res.send("pong"));
@@ -114,44 +114,8 @@ app.post("/chat", ensureAuthenticated, requireRole("client"), async (req, res) =
     });
   } catch (err) {
     console.error(" Error:", err.message);
-    res.json({
-      success: true,
-      data: {
-        prompt: userPrompt,
-        createdAt: new Date().toISOString(),
-        tasks: [
-          {
-            id: 1,
-            title: "Research and Planning",
-            description: `Research requirements for: ${userPrompt}`,
-            completed: false,
-          },
-          {
-            id: 2,
-            title: "Setup and Configuration",
-            description: "Set up necessary tools and environment",
-            completed: false,
-          },
-          {
-            id: 3,
-            title: "Core Development",
-            description: "Build the main functionality",
-            completed: false,
-          },
-          {
-            id: 4,
-            title: "Testing and Refinement",
-            description: "Test and fix any issues",
-            completed: false,
-          },
-          {
-            id: 5,
-            title: "Deployment and Launch",
-            description: "Deploy and make it live",
-            completed: false,
-          },
-        ],
-      },
+    res.status(503).json({
+      error: "Task generation is unavailable. Check that Ollama is running.",
     });
   }
 });

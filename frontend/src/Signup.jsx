@@ -48,11 +48,10 @@ function Signup() {
       } else {
         handleError(message);
       }
-    } catch (error) {
+    } catch {
       handleError("Signup failed");
     }
   };
-  console.log(SignupInfo);
   return (
     <form onSubmit={handleSignup}>
       <ToastContainer />

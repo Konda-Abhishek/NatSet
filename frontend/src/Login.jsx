@@ -7,7 +7,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 
-function login() {
+function Login() {
   const navigate = useNavigate();
   const [loginInfo, setloginInfo] = useState({
     email: "",
@@ -37,7 +37,7 @@ function login() {
         body: JSON.stringify(loginInfo),
       });
       const data = await response.json();
-      const { success, message, jwtToken, name, error } = data;
+      const { success, message, jwtToken, name } = data;
       if (success) {
         handleSuccess(message);
         localStorage.setItem("token", jwtToken);
@@ -56,11 +56,10 @@ function login() {
       } else {
         handleError(message);
       }
-    } catch (error) {
+    } catch {
       handleError("login failed");
     }
   };
-  console.log(loginInfo);
   return (
     <form onSubmit={handlelogin}>
       <ToastContainer />
@@ -122,4 +121,4 @@ function login() {
   );
 }
 
-export default login;
+export default Login;

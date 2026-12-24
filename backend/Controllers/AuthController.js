@@ -1,34 +1,6 @@
-const joi = require("joi");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const UserModel = require("../Models/User"); 
-
-
-const signupValidation = (req, res, next) => {
-  const schema = joi.object({
-    name: joi.string().max(100).min(4).required(),
-    email: joi.string().email().required(),
-    password: joi.string().max(100).min(4).required(),
-    role: joi.string().valid("client", "freelancer").required(), 
-  });
-  const { error } = schema.validate(req.body);
-  if (error) {
-    return res.status(400).json({ message: "Invalid input data", error });
-  }
-  next();
-};
-
-const loginValidation = (req, res, next) => {
-  const schema = joi.object({
-    email: joi.string().email().required(),
-    password: joi.string().max(100).min(4).required(),
-  });
-  const { error } = schema.validate(req.body);
-  if (error) {
-    return res.status(400).json({ message: "Invalid input data", error });
-  }
-  next();
-};
 
 
 const signup = async (req, res) => {
@@ -119,8 +91,6 @@ const getUserById = async (req, res) => {
 };
 
 module.exports = {
-  signupValidation,
-  loginValidation,
   signup,
   login,
   getUserById,

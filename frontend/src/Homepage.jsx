@@ -1,7 +1,6 @@
 import ShapeGrid from "@/components/ShapeGrid";
 import {Link} from "react-router-dom";
 import React from "react";
-import { useNavigate } from "react-router-dom";
 import Signup from "./Signup";
 
 export default function MyPage() {
