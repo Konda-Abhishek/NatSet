@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const ensureAuthenticated = require("../Middlewares/ensureAuthenticated");
+const ensureAuthenticated = require("../Middlewares/EnsureAuthenticated");
 
 const {
   getAllTasks,

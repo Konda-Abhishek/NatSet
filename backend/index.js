@@ -3,7 +3,7 @@ const app = express();
 const cors = require("cors");
 const AuthRouter = require("./Routes/AuthRouter.js");
 const TaskRouter = require("./Routes/TaskRouter.js");
-const ensureAuthenticated = require("./Middlewares/ensureAuthenticated");
+const ensureAuthenticated = require("./Middlewares/EnsureAuthenticated");
 
 require("dotenv").config();
 require("./Models/db.js");
