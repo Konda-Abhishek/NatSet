@@ -43,6 +43,8 @@ before(async () => {
   mongo = await MongoMemoryServer.create();
   process.env.MONGO_CONN = mongo.getUri();
   process.env.JWT_SECRET = "test-only-secret";
+  process.env.LOGIN_MAX_ATTEMPTS = "5";
+  process.env.PAGE_SIZE = "2";
   app = require("../index.js");
   await mongoose.connection.asPromise();
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
@@ -352,4 +354,73 @@ test("stats count only the user's own projects", async () => {
   assert.deepEqual((await as(empty, "get", "/projects/stats")).body, {
     open: 1, active: 0, completed: 0, awaitingReview: 0, paid: 0,
   });
+});
+
+test("signup needs a password of at least 8 characters", async () => {
+  const short = { name: "shorty", email: "shorty@example.com", password: "1234567", role: "client" };
+  assert.equal((await as(null, "post", "/auth/signup", short)).status, 400);
+});
+
+test("login does not reveal which emails exist", async () => {
+  const login = (email) => as(null, "post", "/auth/login", { email, password: "wrong-pass" });
+  const [known, unknown] = [await login(otherClient.email), await login("nobody@example.com")];
+  assert.equal(known.status, 401);
+  assert.equal(unknown.status, 401);
+  assert.equal(known.body.message, unknown.body.message);
+});
+
+test("repeated wrong passwords are blocked, even in parallel", async () => {
+  const user = await createUser("guessme", "client");
+  const guess = (pass) => as(null, "post", "/auth/login", { email: user.email, password: pass });
+  const results = await Promise.all(Array.from({ length: 8 }, () => guess("wrong-pass")));
+  const statuses = results.map((r) => r.status);
+  assert.equal(statuses.filter((s) => s === 401).length, 5);
+  assert.equal(statuses.filter((s) => s === 429).length, 3);
+  const blocked = await guess(password);
+  assert.equal(blocked.status, 429, "the right password waits too");
+  assert.ok(Number(blocked.headers["retry-after"]) > 0);
+  assert.equal(
+    (await as(null, "post", "/auth/login", { email: freelancer.email, password })).status,
+    200,
+    "other accounts still work",
+  );
+});
+
+test("a successful login clears earlier mistakes", async () => {
+  const user = await createUser("clumsy", "client");
+  const attempt = (pass) => as(null, "post", "/auth/login", { email: user.email, password: pass });
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < 4; i++) assert.equal((await attempt("wrong-pass")).status, 401);
+    assert.equal((await attempt(password)).status, 200);
+  }
+});
+
+test("freelancers can search, filter, sort and page open projects", async () => {
+  const make = (title, price, dueDate = "") =>
+    createProject(client, { title: `zebra ${title}`, dueDate, tasks: [{ title: "Only", price }] });
+  await make("cheap (v1.0)", 10, "2030-05-01");
+  await make("mid", 50);
+  const priciest = await make("pricey", 90, "2030-01-01");
+
+  const search = async (query) => {
+    const res = await as(freelancer, "get", `/projects/available?${new URLSearchParams(query)}`);
+    assert.equal(res.status, 200);
+    return res.body;
+  };
+  const titles = (body) => body.projects.map((p) => p.title.replace("zebra ", ""));
+
+  const first = await search({ q: "ZEBRA" });
+  assert.deepEqual(titles(first), ["pricey", "mid"]);
+  assert.deepEqual([first.total, first.totalTasks, first.pages], [3, 3, 2]);
+  assert.deepEqual(titles(await search({ q: "zebra", page: 2 })), ["cheap (v1.0)"]);
+  assert.deepEqual(titles(await search({ q: "zebra", sort: "highest" })), ["pricey", "mid"]);
+  assert.deepEqual(titles(await search({ q: "zebra", sort: "due" })), ["pricey", "cheap (v1.0)"]);
+  assert.deepEqual(titles(await search({ q: "zebra", min: 20, max: 60 })), ["mid"]);
+  assert.deepEqual(titles(await search({ q: "(v1.0)" })), ["cheap (v1.0)"], "symbols are plain text");
+  assert.equal((await search({ q: "zebra.*" })).total, 0);
+  assert.equal(first.projects[0].aiResponse, undefined);
+
+  await as(freelancer, "patch", `/projects/${priciest}/assign`);
+  assert.equal((await search({ q: "zebra" })).total, 2, "claimed projects disappear");
+  assert.equal((await as(freelancer, "get", "/projects/available?sort=bogus")).status, 400);
 });

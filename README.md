@@ -38,6 +38,10 @@ npm run dev              # http://localhost:5173
 | `OLLAMA_TIMEOUT_MS` | backend | How long to wait for the model, default `180000` |
 | `DEFAULT_TASKS` | backend | Tasks per plan when the client doesn't choose, default `5` |
 | `MAX_TASKS` | backend | Most tasks allowed in a project, default `10` |
+| `LOGIN_MAX_ATTEMPTS` | backend | Wrong passwords allowed per account and address, default `10` |
+| `LOGIN_WINDOW_MINUTES` | backend | How long a blocked login waits, default `15` |
+| `TRUST_PROXY` | backend | Number of proxies in front of the API, default `0`. Set it when hosting behind one |
+| `PAGE_SIZE` | backend | Projects per page for freelancers, default `12` |
 | `VITE_API_URL` | frontend | API address, default `http://localhost:3001` |
 | `VITE_CURRENCY` | frontend | Currency code for prices, default `USD` |
 | `VITE_LEARN_MORE_URL` | frontend | Where the homepage's Learn More button goes |

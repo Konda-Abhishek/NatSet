@@ -5,6 +5,9 @@ const Task = require("../Models/Tasks");
 const { jwtSecret, jwtExpiresIn } = require("../config");
 
 
+// Compared against when the email is unknown, so both cases take as long.
+const UNKNOWN_USER_HASH = bcrypt.hashSync("no such user", 10);
+
 const signup = async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
@@ -41,18 +44,13 @@ const login = async (req, res) => {
 
     const user = await UserModel.findOne({ email });
 
-    
-    if (!user) {
-      return res.status(404).json({
-        message: "User doesn't exist! please signup!",
-        success: false,
-      });
-    }
-
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
+    const isMatch = await bcrypt.compare(
+      password,
+      user?.password || UNKNOWN_USER_HASH,
+    );
+    if (!user || !isMatch) {
       return res.status(401).json({
-        message: "Invalid credentials please try again!",
+        message: "Wrong email or password",
         success: false,
       });
     }

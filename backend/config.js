@@ -19,4 +19,8 @@ module.exports = {
   ollamaTimeoutMs: Number(env.OLLAMA_TIMEOUT_MS) || 180000,
   defaultTasks: Number(env.DEFAULT_TASKS) || 5,
   maxTasks: Number(env.MAX_TASKS) || 10,
+  loginMaxAttempts: Number(env.LOGIN_MAX_ATTEMPTS) || 10,
+  loginWindowMinutes: Number(env.LOGIN_WINDOW_MINUTES) || 15,
+  trustProxy: Number(env.TRUST_PROXY) || 0,
+  pageSize: Number(env.PAGE_SIZE) || 12,
 };

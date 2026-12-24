@@ -1,6 +1,7 @@
 const joi = require("joi");
 const Task = require("../Models/Tasks.js");
 const Payout = require("../Models/Payout.js");
+const { pageSize } = require("../config");
 
 // Who may move a task to each status, and from where.
 const TRANSITIONS = {
@@ -155,19 +156,89 @@ const getMyProjects = async (req, res) => {
   }
 };
 
-const getAvailableTasks = async (req, res) => {
-  try {
-    const tasks = await Task.find({
-      projectStatus: "open",
-    });
+const SORTS = {
+  newest: { _id: -1 },
+  highest: { value: -1, _id: -1 },
+  due: { hasNoDueDate: 1, dueDate: 1, _id: -1 },
+};
 
-    res.json(tasks);
-  } catch (error) {
-    res.status(500).json({
-      error: error.message,
+const searchSchema = joi.object({
+  q: joi.string().trim().max(100).allow("").default(""),
+  min: joi.number().min(0).empty(""),
+  max: joi.number().min(0).empty(""),
+  sort: joi.string().valid(...Object.keys(SORTS)).default("newest"),
+  page: joi.number().integer().min(1).max(100000).default(1),
+});
+
+const getAvailableTasks = async (req, res) => {
+  const { error, value } = searchSchema.validate(req.query);
+  if (error) return res.status(400).json({ error: error.message });
+  const { q, min, max, sort, page } = value;
+
+  const match = { projectStatus: "open" };
+  if (q) {
+    const text = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+    match.$or = [
+      { title: text },
+      { prompt: text },
+      { "tasks.title": text },
+      { "tasks.summary": text },
+    ];
+  }
+  const range = {};
+  if (min !== undefined) range.$gte = min;
+  if (max !== undefined) range.$lte = max;
+
+  try {
+    const [result] = await Task.aggregate([
+      { $match: match },
+      {
+        // A reopened project only pays for the tasks still to be done.
+        $addFields: {
+          openTasks: {
+            $filter: {
+              input: "$tasks",
+              cond: { $ne: ["$$this.status", "approved"] },
+            },
+          },
+          hasNoDueDate: { $eq: [{ $ifNull: ["$dueDate", ""] }, ""] },
+        },
+      },
+      { $addFields: { value: { $sum: "$openTasks.price" } } },
+      ...(Object.keys(range).length > 0 ? [{ $match: { value: range } }] : []),
+      {
+        $facet: {
+          projects: [
+            { $sort: SORTS[sort] },
+            { $skip: (page - 1) * pageSize },
+            { $limit: pageSize },
+            { $project: { aiResponse: 0, openTasks: 0, hasNoDueDate: 0 } },
+          ],
+          totals: [
+            {
+              $group: {
+                _id: null,
+                projects: { $sum: 1 },
+                tasks: { $sum: { $size: "$openTasks" } },
+              },
+            },
+          ],
+        },
+      },
+    ]);
+    const totals = result.totals[0] || { projects: 0, tasks: 0 };
+    res.json({
+      projects: result.projects,
+      total: totals.projects,
+      totalTasks: totals.tasks,
+      page,
+      pages: Math.max(1, Math.ceil(totals.projects / pageSize)),
     });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 };
+
 const assignProject = async (req, res) => {
   const { id } = req.params;
   try {

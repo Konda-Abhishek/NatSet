@@ -85,7 +85,8 @@ function Signup() {
               <p className="text-gray-500">Password:</p>
               <input
                 type="password"
-                placeholder="*****"
+                placeholder="At least 8 characters"
+                minLength={8}
                 onChange={handleChange}
                 value={SignupInfo.password}
                 className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400"

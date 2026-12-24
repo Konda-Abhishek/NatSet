@@ -12,6 +12,9 @@ const { generateTasks } = require("./taskGenerator");
 
 const app = express();
 
+// Behind a proxy, req.ip is only the real visitor when this is set.
+app.set("trust proxy", config.trustProxy);
+
 app.use(cors({ origin: config.clientUrl }));
 app.use(express.json());
 
