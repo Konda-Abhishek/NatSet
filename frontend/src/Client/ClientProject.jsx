@@ -1,24 +1,21 @@
 import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
+import { apiFetch } from "../api";
 
 function ClientProject() {
   const { id } = useParams();
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [freelancer, setFreelancer] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     async function fetchProject() {
       try {
-        const response = await fetch(`http://localhost:3001/projects/${id}`);
-        const data = await response.json();
+        const data = await apiFetch(`/projects/${id}`);
         setProject(data);
         if (data.freelancerId) {
-          const fRes = await fetch(
-            `http://localhost:3001/auth/users/${data.freelancerId}`,
-          );
-          const fData = await fRes.json();
-          setFreelancer(fData);
+          setFreelancer(await apiFetch(`/auth/users/${data.freelancerId}`));
         }
         const initialTasks = data.tasks.map((task) => ({
           ...task,
@@ -28,6 +25,7 @@ function ClientProject() {
         setTasks(initialTasks);
       } catch (error) {
         console.error("Failed to fetch project:", error);
+        setError(error.message);
       }
     }
     fetchProject();
@@ -42,10 +40,9 @@ function ClientProject() {
         if (t.status === "in_progress") newStatus = "completed";
         if (t.status === "completed") newStatus = "not_started";
 
-        fetch(`http://localhost:3001/projects/${id}`, {
+        apiFetch(`/projects/${id}`, {
           method: "PATCH",
-          headers: { "Content-type": "application/json" },
-          body: JSON.stringify({ taskId, status: newStatus }),
+          body: { taskId, status: newStatus },
         });
 
         return { ...t, status: newStatus };
@@ -54,7 +51,7 @@ function ClientProject() {
   };
 
   if (!project) {
-    return <div className="text-white p-10">Loading project...</div>;
+    return <div className="text-white p-10">{error || "Loading project..."}</div>;
   }
 
   const completedTasks = tasks.filter((t) => t.status === "completed").length;
@@ -200,14 +197,14 @@ function ClientProject() {
               className={`text-sm font-semibold px-3 py-1 rounded-full ${
                 project.projectStatus === "completed"
                   ? "bg-green-500/20 text-green-400"
-                  : project.projectStatus === "in_progress"
+                  : project.projectStatus === "assigned"
                     ? "bg-purple-500/20 text-purple-400"
                     : "bg-white/5 text-gray-400"
               }`}
             >
               {project.projectStatus === "completed"
                 ? "✅ Completed"
-                : project.projectStatus === "in_progress"
+                : project.projectStatus === "assigned"
                   ? "🔧 In Progress"
                   : "📋 Open"}
             </span>

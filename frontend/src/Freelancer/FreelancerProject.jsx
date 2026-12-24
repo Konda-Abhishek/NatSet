@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
+import { apiFetch } from "../api";
 
 
 function FreelancerProject() {
@@ -10,13 +11,7 @@ function FreelancerProject() {
   const Navigate = useNavigate();
   async function fetchProjects() {
     try {
-      const response = await fetch("http://localhost:3001/projects/available");
-
-      const data = await response.json();
-
-      console.log(data);
-
-      setProjects(Array.isArray(data) ? data : []);
+      setProjects(await apiFetch("/projects/available"));
     } catch (error) {
       console.error("Failed to fetch projects:", error);
     }

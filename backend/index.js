@@ -4,6 +4,7 @@ const cors = require("cors");
 const AuthRouter = require("./Routes/AuthRouter.js");
 const TaskRouter = require("./Routes/TaskRouter.js");
 const ensureAuthenticated = require("./Middlewares/EnsureAuthenticated");
+const requireRole = require("./Middlewares/RequireRole");
 
 require("dotenv").config();
 require("./Models/db.js");
@@ -18,7 +19,7 @@ app.get("/ping", (req, res) => res.send("pong"));
 app.use("/auth", AuthRouter);
 app.use("/projects", TaskRouter);
 
-app.post("/chat", async (req, res) => {
+app.post("/chat", ensureAuthenticated, requireRole("client"), async (req, res) => {
   const { messages, budget } = req.body;
   if (!messages || !Array.isArray(messages)) {
     return res.status(400).json({ error: "messages array is required" });
@@ -155,13 +156,31 @@ app.post("/chat", async (req, res) => {
   }
 });
 
-app.post("/save", ensureAuthenticated , async (req, res) => {
+app.post("/save", ensureAuthenticated, requireRole("client"), async (req, res) => {
   const Task = require("./Models/Tasks.js");
   const { data } = req.body;
+  if (!data || !Array.isArray(data.tasks) || data.tasks.length === 0) {
+    return res.status(400).json({ error: "tasks array is required" });
+  }
   try {
+    // Copy only what the client may set; status and ownership are ours.
     const savedTask = await Task.create({
-      ...data,
-      clientId : req.user._id});
+      prompt: data.prompt,
+      title: data.title,
+      aiResponse: data.aiResponse,
+      createdAt: new Date().toISOString(),
+      tasks: data.tasks.map((task, i) => ({
+        id: i + 1,
+        title: task.title,
+        summary: task.summary,
+        scope: task.scope,
+        inputs: task.inputs,
+        deliverable: task.deliverable,
+        description: task.description,
+        price: Math.max(0, Number(task.price) || 0),
+      })),
+      clientId: req.user._id,
+    });
     console.log(" Saved to MongoDB:", savedTask._id);
     res.json({ success: true, id: savedTask._id });
   } catch (err) {
@@ -271,7 +290,11 @@ function extractField(block, fieldName) {
 }
 
 
-app.listen(PORT, () => {
-  console.log(`Backend running at http://localhost:${PORT}`);
-  console.log(`Make sure Ollama is running: ollama run llama2`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Backend running at http://localhost:${PORT}`);
+    console.log(`Make sure Ollama is running: ollama run llama2`);
+  });
+}
+
+module.exports = app;

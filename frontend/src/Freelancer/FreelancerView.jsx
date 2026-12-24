@@ -1,19 +1,20 @@
 import React, { useEffect, useState } from "react";
 import { useParams , useNavigate } from "react-router-dom";
+import { apiFetch } from "../api";
 
 function FreelancerView() {
   const navigate = useNavigate();
   const { id } = useParams();
   const [project, setProject] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     async function fetchProject() {
       try {
-        const response = await fetch(`http://localhost:3001/projects/${id}`);
-        const data = await response.json();
-        setProject(data);
+        setProject(await apiFetch(`/projects/${id}`));
       } catch (error) {
         console.error("Failed to fetch project:", error);
+        setError(error.message);
       }
     }
 
@@ -21,17 +22,16 @@ function FreelancerView() {
   }, [id]);
 
   const handleTakeProject = async () => {
-    const freelancerId = localStorage.getItem("userId"); 
-    await fetch(`http://localhost:3001/projects/${id}/assign`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ freelancerId }),
-    });
-    navigate(`/freelancer/execution/${id}`);
+    try {
+      await apiFetch(`/projects/${id}/assign`, { method: "PATCH" });
+      navigate(`/freelancer/execution/${id}`);
+    } catch (error) {
+      setError(error.message);
+    }
   };
 
   if (!project) {
-    return <div className="text-white p-10">Loading...</div>;
+    return <div className="text-white p-10">{error || "Loading..."}</div>;
   }
 
   return (
@@ -44,6 +44,7 @@ function FreelancerView() {
       >
         Take Project
       </button>
+      {error && <p className="text-red-400 mt-3">{error}</p>}
 
       <div className="space-y-5">
         {project.tasks.map((task) => (

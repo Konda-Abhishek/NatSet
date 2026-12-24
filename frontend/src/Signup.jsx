@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { API_URL } from "./api";
 import { handleError, handleSuccess } from "./Utils";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -30,7 +31,7 @@ function Signup() {
     }
 
     try {
-      const url = "http://localhost:3001/auth/signup";
+      const url = `${API_URL}/auth/signup`;
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

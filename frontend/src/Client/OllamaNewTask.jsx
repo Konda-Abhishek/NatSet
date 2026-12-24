@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { API_URL } from "../api";
 
 export default function OllamaChat() {
   const [messages, setMessages] = useState([]);
@@ -22,18 +23,21 @@ export default function OllamaChat() {
     setLoading(true);
 
     try {
-      const res = await fetch("http://localhost:3001/chat", {
+      const res = await fetch(`${API_URL}/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
         body: JSON.stringify({ messages: newMessages , budget:budget }),
       });
 
       const data = await res.json();
 
-      if (data.error) {
+      if (!res.ok) {
         setMessages((prev) => [
           ...prev,
-          { role: "assistant", content: `⚠️ ${data.error}` },
+          { role: "assistant", content: `⚠️ ${data.error || data.message}` },
         ]);
       } else if (data.success) {
         setPendingTasks(data.data); 
@@ -67,7 +71,7 @@ export default function OllamaChat() {
     const token = localStorage.getItem("token");
 
     try {
-      const res = await fetch("http://localhost:3001/save", {
+      const res = await fetch(`${API_URL}/save`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

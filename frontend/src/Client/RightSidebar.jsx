@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { apiFetch } from "../api";
 
 function RightSidebar() {
   const [projects, setProjects] = useState([]);
@@ -7,16 +8,7 @@ function RightSidebar() {
   useEffect(() => {
     async function fetchProjects() {
       try {
-        const token = localStorage.getItem("token");
-
-        const response = await fetch("http://localhost:3001/projects", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        const data = await response.json();
-        setProjects(data);
+        setProjects(await apiFetch("/projects"));
       } catch (error) {
         console.error("Failed to fetch projects:", error);
       }
@@ -43,7 +35,7 @@ function RightSidebar() {
                   <span className="mr-2">
                     {project.projectStatus === "completed"
                       ? "✅"
-                      : project.projectStatus === "in_progress"
+                      : project.projectStatus === "assigned"
                         ? "🔧"
                         : "📋"}
                   </span>

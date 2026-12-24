@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
+import { apiFetch } from "../api";
 
 function FreelancerExecution() {
   const { id } = useParams();
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     async function fetchProject() {
       try {
-        const response = await fetch(`http://localhost:3001/projects/${id}`);
-        const data = await response.json();
+        const data = await apiFetch(`/projects/${id}`);
         setProject(data);
         const initialTasks = data.tasks.map((task) => ({
           ...task,
@@ -20,6 +21,7 @@ function FreelancerExecution() {
         setTasks(initialTasks);
       } catch (error) {
         console.error("Failed to fetch project:", error);
+        setError(error.message);
       }
     }
     fetchProject();
@@ -29,10 +31,9 @@ const handleTaskAction = async (taskId, currentStatus) => {
   const newStatus =
     currentStatus === "not_started" ? "in_progress" : "completed";
 
-  await fetch(`http://localhost:3001/projects/${id}`, {
+  await apiFetch(`/projects/${id}`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ taskId, status: newStatus }),
+    body: { taskId, status: newStatus },
   });
 
   const updatedTasks = tasks.map((t) =>
@@ -40,24 +41,10 @@ const handleTaskAction = async (taskId, currentStatus) => {
   );
 
   setTasks(updatedTasks);
-
-  const allDone = updatedTasks.every((t) => t.status === "completed");
-
-  if (allDone) {
-    await fetch(`http://localhost:3001/projects/${id}/complete`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-    });
-
-    setProject((prev) => ({
-      ...prev,
-      projectStatus: "completed",
-    }));
-  }
 };
 
   if (!project) {
-    return <div className="text-white p-10">Loading project...</div>;
+    return <div className="text-white p-10">{error || "Loading project..."}</div>;
   }
 
   const completedTasks = tasks.filter((t) => t.status === "completed").length;
