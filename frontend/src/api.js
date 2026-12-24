@@ -1,4 +1,7 @@
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+// A built site is served by the backend itself, so it needs no address.
+export const API_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "http://localhost:3001" : "");
 
 // Calls the backend with the login token; throws with its message on failure.
 export async function apiFetch(path, { method = "GET", body } = {}) {

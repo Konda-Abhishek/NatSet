@@ -247,7 +247,7 @@ const aiReply = (count) =>
   ).join("\n\n");
 
 const mockOllama = (t, content) =>
-  t.mock.method(globalThis, "fetch", async () => Response.json({ message: { content } }));
+  t.mock.method(globalThis, "fetch", async () => Response.json({ choices: [{ message: { content } }] }));
 
 test("task generation honours the task count and spends the exact budget", async (t) => {
   const ollama = mockOllama(t, aiReply(3));
@@ -423,4 +423,44 @@ test("freelancers can search, filter, sort and page open projects", async () => 
   await as(freelancer, "patch", `/projects/${priciest}/assign`);
   assert.equal((await search({ q: "zebra" })).total, 2, "claimed projects disappear");
   assert.equal((await as(freelancer, "get", "/projects/available?sort=bogus")).status, 400);
+});
+
+test("the AI reply is understood when the model adds markdown and price ranges", () => {
+  const { parseAIResponse } = require("../taskGenerator");
+  const reply = `**Project Title:** Bakery Site
+
+### **1. Design the homepage**
+**Summary:** A design.
+**Scope:** One page.
+**Price:** $1,000.00
+
+### **2. Build it**
+**Summary:** A build.
+**Price:** 3000 - 4000`;
+  const plan = parseAIResponse(reply, "Bakery", 400, 5);
+  assert.equal(plan.title, "Bakery Site");
+  assert.deepEqual(plan.tasks.map((task) => [task.title, task.summary, task.price]), [
+    ["Design the homepage", "A design.", 100],
+    ["Build it", "A build.", 300],
+  ]);
+});
+
+test("a hosted AI service gets the key and stays inside the daily limits", async (t) => {
+  const config = require("../config");
+  const original = { ...config };
+  t.after(() => Object.assign(config, original));
+  Object.assign(config, {
+    aiApiKey: "test-key", aiBaseUrl: "https://ai.example/v1", aiPlansPerUser: 2, aiPlansPerDay: 3,
+  });
+  const ai = mockOllama(t, aiReply(5));
+  const ask = async (user) => (await as(user, "post", "/chat", { goal: "x", budget: 50 })).status;
+
+  assert.equal((await as(client, "post", "/chat", { goal: "x", budget: 0 })).status, 400);
+  assert.deepEqual([await ask(client), await ask(client), await ask(client)], [200, 200, 429]);
+  assert.deepEqual([await ask(otherClient), await ask(otherClient)], [200, 429], "site-wide limit");
+  assert.equal(ai.mock.callCount(), 3, "blocked requests never reach the service");
+
+  const [url, options] = ai.mock.calls[0].arguments;
+  assert.equal(url, "https://ai.example/v1/chat/completions");
+  assert.equal(options.headers.Authorization, "Bearer test-key");
 });

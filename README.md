@@ -8,7 +8,8 @@ Payouts are a simulated ledger. No real money moves.
 
 - `frontend/`: React, Vite, Tailwind CSS, React Router
 - `backend/`: Express, Mongoose, JWT, bcrypt
-- MongoDB for storage, Ollama (`llama2`) for task generation
+- MongoDB for storage
+- Ollama (`llama2`) for task generation, or any hosted service with an OpenAI-style API
 
 ## Run it locally
 
@@ -33,18 +34,31 @@ npm run dev              # http://localhost:5173
 | `JWT_EXPIRES_IN` | backend | How long a login lasts, default `24h` |
 | `PORT` | backend | API port, default `3001` |
 | `CLIENT_URL` | backend | Frontend address allowed by CORS, default `http://localhost:5173` |
-| `OLLAMA_URL` | backend | Ollama address, default `http://localhost:11434` |
-| `OLLAMA_MODEL` | backend | Model that writes the plan, default `llama2` |
-| `OLLAMA_TIMEOUT_MS` | backend | How long to wait for the model, default `180000` |
+| `AI_BASE_URL` | backend | Any OpenAI-style API, default local Ollama at `http://localhost:11434/v1` |
+| `AI_API_KEY` | backend | Key for a hosted AI service. Leave empty for Ollama |
+| `AI_MODEL` | backend | Model that writes the plan, default `llama2` |
+| `AI_TIMEOUT_MS` | backend | How long to wait for the model, default `180000` |
+| `AI_PLANS_PER_USER` | backend | Plans per client per day with a hosted AI, default `5` |
+| `AI_PLANS_PER_DAY` | backend | Plans per day for the whole site with a hosted AI, default `50` |
 | `DEFAULT_TASKS` | backend | Tasks per plan when the client doesn't choose, default `5` |
 | `MAX_TASKS` | backend | Most tasks allowed in a project, default `10` |
 | `LOGIN_MAX_ATTEMPTS` | backend | Wrong passwords allowed per account and address, default `10` |
 | `LOGIN_WINDOW_MINUTES` | backend | How long a blocked login waits, default `15` |
 | `TRUST_PROXY` | backend | Number of proxies in front of the API, default `0`. Set it when hosting behind one |
 | `PAGE_SIZE` | backend | Projects per page for freelancers, default `12` |
-| `VITE_API_URL` | frontend | API address, default `http://localhost:3001` |
+| `VITE_API_URL` | frontend | API address. Defaults to `http://localhost:3001` in development and to the same site once built |
 | `VITE_CURRENCY` | frontend | Currency code for prices, default `USD` |
 | `VITE_LEARN_MORE_URL` | frontend | Where the homepage's Learn More button goes |
+
+## Put it online for free
+
+`render.yaml` hosts the whole site as one Render web service: the backend also serves the built frontend. Use only the free plans, and stop if a service asks for card details.
+
+1. **Database:** create a free cluster on MongoDB Atlas and a database user with a long random password. Render has no fixed address on its free plan, so allow access from anywhere (`0.0.0.0/0`) under Network Access. Copy the connection string and put a database name such as `natset` before the `?`.
+2. **AI key:** create an API key on Groq's free plan.
+3. **Host:** on Render choose New > Blueprint, pick this repository, and enter `MONGO_CONN` and `AI_API_KEY` when asked. `JWT_SECRET` is generated for you.
+
+Enter the secrets only on Render, never in this repository. A free site sleeps after 15 minutes without visitors and takes about a minute to wake up.
 
 ## How a task moves
 

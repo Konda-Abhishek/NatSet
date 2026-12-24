@@ -59,7 +59,12 @@ const fitToBudget = (prices, budget) => {
   });
 };
 
-const parseAIResponse = (text, goal, budget, count) => {
+const readPrice = (value) =>
+  Number(value.match(/\d[\d,]*(?:\.\d+)?/)?.[0].replace(/,/g, "")) || 0;
+
+const parseAIResponse = (reply, goal, budget, count) => {
+  // Many models add bold text and headings even when told not to.
+  const text = reply.replace(/\*\*/g, "").replace(/^\s*#+\s*/gm, "");
   const title = text.match(/^\s*Project Title:\s*(.+)/im)?.[1].trim();
   const tasks = text
     .split(/(?=^\s*\d+\.\s)/m)
@@ -72,7 +77,7 @@ const parseAIResponse = (text, goal, budget, count) => {
         scope: extractField(block, "Scope"),
         inputs: extractField(block, "Inputs"),
         deliverable: extractField(block, "Deliverable"),
-        price: Number(extractField(block, "Price").replace(/[^0-9.]/g, "")) || 0,
+        price: readPrice(extractField(block, "Price")),
       };
     })
     .filter(Boolean)
@@ -86,18 +91,21 @@ const parseAIResponse = (text, goal, budget, count) => {
 };
 
 const generateTasks = async (goal, budget, count) => {
-  const response = await fetch(`${config.ollamaUrl}/api/chat`, {
+  const response = await fetch(`${config.aiBaseUrl}/chat/completions`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(config.aiApiKey && { Authorization: `Bearer ${config.aiApiKey}` }),
+    },
     body: JSON.stringify({
-      model: config.ollamaModel,
+      model: config.aiModel,
       messages: [{ role: "user", content: buildPrompt(goal, budget, count) }],
-      stream: false,
     }),
-    signal: AbortSignal.timeout(config.ollamaTimeoutMs),
+    signal: AbortSignal.timeout(config.aiTimeoutMs),
   });
-  if (!response.ok) throw new Error(`Ollama returned ${response.status}`);
-  const aiResponse = (await response.json())?.message?.content || "";
+  if (!response.ok) throw new Error(`AI service returned ${response.status}`);
+  const aiResponse =
+    (await response.json())?.choices?.[0]?.message?.content || "";
   return { aiResponse, ...parseAIResponse(aiResponse, goal, budget, count) };
 };
 

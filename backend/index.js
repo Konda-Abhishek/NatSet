@@ -1,3 +1,5 @@
+const fs = require("fs");
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const joi = require("joi");
@@ -8,12 +10,23 @@ const AuthRouter = require("./Routes/AuthRouter.js");
 const TaskRouter = require("./Routes/TaskRouter.js");
 const ensureAuthenticated = require("./Middlewares/EnsureAuthenticated");
 const requireRole = require("./Middlewares/RequireRole");
+const aiLimiter = require("./Middlewares/AiLimiter");
 const { generateTasks } = require("./taskGenerator");
 
 const app = express();
 
 // Behind a proxy, req.ip is only the real visitor when this is set.
 app.set("trust proxy", config.trustProxy);
+
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+  });
+  next();
+});
 
 app.use(cors({ origin: config.clientUrl }));
 app.use(express.json());
@@ -29,10 +42,15 @@ const chatSchema = joi.object({
   taskCount: joi.number().integer().min(1).max(config.maxTasks).default(config.defaultTasks),
 });
 
-app.post("/chat", ensureAuthenticated, requireRole("client"), async (req, res) => {
+const validateChat = (req, res, next) => {
   const { error, value } = chatSchema.validate(req.body ?? {});
   if (error) return res.status(400).json({ error: error.message });
-  const { goal, budget, taskCount } = value;
+  req.body = value;
+  next();
+};
+
+app.post("/chat", ensureAuthenticated, requireRole("client"), validateChat, aiLimiter, async (req, res) => {
+  const { goal, budget, taskCount } = req.body;
   try {
     const plan = await generateTasks(goal, budget, taskCount);
     if (plan.tasks.length === 0) {
@@ -44,7 +62,9 @@ app.post("/chat", ensureAuthenticated, requireRole("client"), async (req, res) =
   } catch (err) {
     console.error("Task generation failed:", err.message);
     res.status(503).json({
-      error: "Task generation is unavailable. Check that Ollama is running.",
+      error: config.aiApiKey
+        ? "The AI service is busy or unavailable. Please try again later."
+        : "Task generation is unavailable. Check that Ollama is running.",
     });
   }
 });
@@ -99,10 +119,25 @@ app.post("/save", ensureAuthenticated, requireRole("client"), async (req, res) =
   }
 });
 
+// When the frontend has been built, one server hosts the whole site.
+const site = path.join(__dirname, "..", "frontend", "dist");
+const sitePage = path.join(site, "index.html");
+if (fs.existsSync(sitePage)) {
+  app.use("/assets", express.static(path.join(site, "assets"), { immutable: true, maxAge: "1y", fallthrough: false }));
+  app.use(express.static(site));
+  // Page addresses like /client/home are handled by the frontend's router.
+  app.use((req, res, next) =>
+    req.method === "GET" && req.accepts(["json", "html"]) === "html"
+      ? res.sendFile(sitePage)
+      : next(),
+  );
+}
+app.use((req, res) => res.status(404).json({ error: "Not found" }));
+
 if (require.main === module) {
   app.listen(config.port, () => {
     console.log(`Backend running on port ${config.port}`);
-    console.log(`Using Ollama model ${config.ollamaModel} at ${config.ollamaUrl}`);
+    console.log(`Using AI model ${config.aiModel} at ${config.aiBaseUrl}`);
   });
 }
 

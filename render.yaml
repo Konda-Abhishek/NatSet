@@ -1,0 +1,25 @@
+# Hosts the whole site as one free Render web service.
+# Keep "plan: free": without it Render picks a paid plan.
+services:
+  - type: web
+    name: natset
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix frontend ci --include=dev && npm --prefix frontend run build && npm --prefix backend ci --omit=dev
+    startCommand: npm --prefix backend start
+    healthCheckPath: /ping
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_CONN
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: AI_MODEL
+        value: openai/gpt-oss-20b
+      - key: AI_TIMEOUT_MS
+        value: 60000
+      - key: TRUST_PROXY
+        value: 1
