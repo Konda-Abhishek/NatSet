@@ -1,4 +1,33 @@
+const joi = require("joi");
 const Task = require("../Models/Tasks.js");
+const Payout = require("../Models/Payout.js");
+
+// Who may move a task to each status, and from where.
+const TRANSITIONS = {
+  in_progress: { role: "freelancer", from: ["not_started", "rejected"] },
+  submitted: { role: "freelancer", from: ["in_progress"] },
+  approved: { role: "client", from: ["submitted"] },
+  rejected: { role: "client", from: ["submitted"] },
+};
+
+const statusSchema = joi.object({
+  taskId: joi.number().integer().required(),
+  status: joi.string().valid(...Object.keys(TRANSITIONS)).required(),
+  text: joi.string().trim().max(5000).allow(""),
+  link: joi.string().trim().uri({ scheme: ["http", "https"] }).allow(""),
+  note: joi.string().trim().max(5000).when("status", {
+    is: "rejected",
+    then: joi.required(),
+  }),
+});
+
+const withPayouts = async (project) => ({
+  ...project.toObject(),
+  payouts: await Payout.find(
+    { projectId: project.id },
+    "taskId amount status -_id",
+  ),
+});
 
 const isParticipant = (project, user) =>
   project.clientId === user._id || project.freelancerId === user._id;
@@ -25,7 +54,7 @@ const getTaskById = async (req, res) => {
     if (!isParticipant(project, req.user) && !canBrowse) {
       return res.status(403).json({ error: "This is not your project" });
     }
-    res.json(project);
+    res.json(await withPayouts(project));
   } catch (err) {
     res.status(500).json({ error: "Server error" });
   }
@@ -33,23 +62,91 @@ const getTaskById = async (req, res) => {
 
 const updateTaskStatus = async (req, res) => {
   const { id } = req.params;
-  const { taskId, status } = req.body;
+  const { error, value } = statusSchema.validate(req.body ?? {});
+  if (error) return res.status(400).json({ error: error.message });
+  const { taskId, status, text = "", link = "", note } = value;
+  const { role, from } = TRANSITIONS[status];
   try {
     const existing = await Task.findById(id);
     if (!existing) return res.status(404).json({ error: "Project not found" });
     if (!isParticipant(existing, req.user)) {
       return res.status(403).json({ error: "This is not your project" });
     }
-    const project = await Task.findByIdAndUpdate(
-      id,
-      { $set: { "tasks.$[task].status": status } },
-      { arrayFilters: [{ "task.id": taskId }], new: true },
+    if (req.user.role !== role) {
+      return res.status(403).json({ error: `Only the ${role} can do this` });
+    }
+    const task = existing.tasks.find((t) => t.id === taskId);
+    if (!task) return res.status(404).json({ error: "Task not found" });
+    if (!from.includes(task.status)) {
+      return res
+        .status(409)
+        .json({ error: `Task cannot go from ${task.status} to ${status}` });
+    }
+    if (status === "submitted" && !text && !link) {
+      return res.status(400).json({ error: "Add a note or a link to your work" });
+    }
+
+    const changes = { "tasks.$.status": status };
+    if (status === "submitted") {
+      changes["tasks.$.submission"] = {
+        text,
+        link,
+        submittedAt: new Date().toISOString(),
+      };
+    }
+    if (status === "rejected") changes["tasks.$.submission.note"] = note;
+
+    const payoutKey = { projectId: id, taskId };
+    if (status === "approved") {
+      // Written before the approval so an approved task always has its row.
+      await Payout.updateOne(
+        payoutKey,
+        {
+          $setOnInsert: {
+            freelancerId: existing.freelancerId,
+            amount: task.price || 0,
+          },
+        },
+        { upsert: true },
+      );
+    }
+
+    // Matching on the old status again stops two requests both succeeding.
+    let project = await Task.findOneAndUpdate(
+      { _id: id, tasks: { $elemMatch: { id: taskId, status: { $in: from } } } },
+      { $set: changes },
+      { returnDocument: "after" },
     );
-    res.json(project);
+    if (!project) {
+      return res.status(409).json({ error: "Task was already updated" });
+    }
+
+    if (status === "approved") {
+      await Payout.updateOne(
+        { ...payoutKey, status: "pending" },
+        { status: "paid", paidAt: new Date() },
+      );
+      const finished = await Task.findOneAndUpdate(
+        { _id: id, tasks: { $not: { $elemMatch: { status: { $ne: "approved" } } } } },
+        { projectStatus: "completed" },
+        { returnDocument: "after" },
+      );
+      project = finished || project;
+    }
+    res.json(await withPayouts(project));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
+
+const getMyProjects = async (req, res) => {
+  try {
+    res.json(await Task.find({ freelancerId: req.user._id }));
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch projects" });
+  }
+};
+
 const getAvailableTasks = async (req, res) => {
   try {
     const tasks = await Task.find({
@@ -70,7 +167,7 @@ const assignProject = async (req, res) => {
     const project = await Task.findOneAndUpdate(
       { _id: id, projectStatus: "open" },
       { projectStatus: "assigned", freelancerId: req.user._id },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!project) {
       if (!(await Task.exists({ _id: id }))) {
@@ -84,21 +181,4 @@ const assignProject = async (req, res) => {
   }
 };
 
-const completeProject = async (req, res) => {
-  const { id } = req.params;
-  try {
-    const project = await Task.findOneAndUpdate(
-      { _id: id, clientId: req.user._id },
-      { projectStatus: "completed" },
-      { new: true },
-    );
-    if (!project) {
-      return res.status(403).json({ error: "This is not your project" });
-    }
-    res.json(project);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-module.exports = { getAllTasks, getTaskById, updateTaskStatus, assignProject , getAvailableTasks , completeProject};
-
+module.exports = { getAllTasks, getTaskById, updateTaskStatus, assignProject, getAvailableTasks, getMyProjects };

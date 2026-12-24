@@ -73,6 +73,7 @@ test("every project route rejects a missing or bad token", async () => {
   const routes = [
     ["get", "/projects"],
     ["get", "/projects/available"],
+    ["get", "/projects/mine"],
     ["get", `/projects/${id}`],
     ["patch", `/projects/${id}`],
     ["patch", `/projects/${id}/assign`],
@@ -140,4 +141,78 @@ test("two simultaneous claims give one 200 and one 409", async () => {
     assert.equal(body.freelancerId, winner.id);
     assert.equal(body.projectStatus, "assigned");
   }
+});
+
+const move = (user, id, status, extra = {}) =>
+  as(user, "patch", `/projects/${id}`, { taskId: 1, status, ...extra });
+
+async function claimedProject() {
+  const id = await createProject();
+  assert.equal((await as(freelancer, "patch", `/projects/${id}/assign`)).status, 200);
+  return id;
+}
+
+test("only the freelancer submits and only the client approves or rejects", async () => {
+  const id = await claimedProject();
+  assert.equal((await move(client, id, "in_progress")).status, 403);
+  assert.equal((await move(freelancer, id, "in_progress")).status, 200);
+  assert.equal((await move(client, id, "submitted", { text: "x" })).status, 403);
+  assert.equal((await move(freelancer, id, "submitted", { text: "x" })).status, 200);
+  assert.equal((await move(freelancer, id, "approved")).status, 403);
+  assert.equal((await move(freelancer, id, "rejected", { note: "x" })).status, 403);
+  assert.equal((await move(client, id, "approved")).status, 200);
+});
+
+test("steps cannot be skipped and bad input is refused", async () => {
+  const id = await claimedProject();
+  assert.equal((await move(client, id, "approved")).status, 409);
+  assert.equal((await move(freelancer, id, "submitted", { text: "x" })).status, 409);
+  assert.equal((await move(freelancer, id, "completed")).status, 400);
+  assert.equal((await move(freelancer, id, "in_progress", { taskId: 99 })).status, 404);
+  await move(freelancer, id, "in_progress");
+  assert.equal((await move(freelancer, id, "submitted")).status, 400);
+  assert.equal((await move(freelancer, id, "submitted", { link: "javascript:alert(1)" })).status, 400);
+  await move(freelancer, id, "submitted", { link: "https://example.com/work" });
+  assert.equal((await move(client, id, "rejected")).status, 400);
+});
+
+test("a rejected task goes back to the freelancer with the client's note", async () => {
+  const id = await claimedProject();
+  await move(freelancer, id, "in_progress");
+  await move(freelancer, id, "submitted", { text: "First try", link: "https://example.com/1" });
+  const rejected = await move(client, id, "rejected", { note: "Add a logo" });
+  assert.equal(rejected.body.tasks[0].submission.note, "Add a logo");
+  assert.equal(rejected.body.tasks[0].submission.text, "First try");
+  assert.deepEqual(rejected.body.payouts, []);
+  const resumed = await move(freelancer, id, "in_progress");
+  assert.equal(resumed.body.tasks[0].submission.note, "Add a logo");
+  assert.equal((await move(freelancer, id, "submitted", { text: "Second try" })).status, 200);
+});
+
+test("approving pays exactly once, even when clicked twice", async () => {
+  const id = await claimedProject();
+  await move(freelancer, id, "in_progress");
+  await move(freelancer, id, "submitted", { text: "Done" });
+  const results = await Promise.all([move(client, id, "approved"), move(client, id, "approved")]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+
+  const half = (await as(client, "get", `/projects/${id}`)).body;
+  assert.deepEqual(half.payouts, [{ taskId: 1, amount: 100, status: "paid" }]);
+  assert.equal(half.projectStatus, "assigned");
+
+  await move(freelancer, id, "in_progress", { taskId: 2 });
+  await move(freelancer, id, "submitted", { taskId: 2, text: "Done" });
+  const done = (await move(client, id, "approved", { taskId: 2 })).body;
+  assert.equal(done.projectStatus, "completed");
+  assert.equal(done.payouts.reduce((sum, p) => sum + p.amount, 0), 150);
+});
+
+test("a freelancer's own list holds only projects they claimed", async () => {
+  const id = await claimedProject();
+  const mine = await as(freelancer, "get", "/projects/mine");
+  assert.ok(mine.body.some((p) => p._id === id));
+  assert.ok(mine.body.every((p) => p.freelancerId === freelancer.id));
+  const others = await as(otherFreelancer, "get", "/projects/mine");
+  assert.ok(!others.body.some((p) => p._id === id));
+  assert.equal((await as(client, "get", "/projects/mine")).status, 403);
 });

@@ -17,13 +17,14 @@ const taskSchema = new mongoose.Schema({
       price: Number,
       status: {
         type: String,
-        enum: ["not_started", "in_progress", "submitted", "completed"],
+        enum: ["not_started", "in_progress", "submitted", "approved", "rejected"],
         default: "not_started",
       },
       submission: {
         text: String,
         link: String,
         submittedAt: String,
+        note: String,
       },
     },
   ],

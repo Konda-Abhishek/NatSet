@@ -9,10 +9,10 @@ function fLeftSidebar() {
         <ul>
           <li>
             <Link
-              to="/freelancer/messages"
+              to="/freelancer/mine"
               className="block py-2 px-3 rounded hover:bg-gray-700"
             >
-              New Project
+              My Projects
             </Link>
             <Link
               to="/freelancer/home"

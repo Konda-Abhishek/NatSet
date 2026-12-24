@@ -46,6 +46,7 @@ export default function App() {
         >
           <Route path="home" element={<FreelancerDashboard />} />
           <Route path="projects" element={<FreelancerProject />} />
+          <Route path="mine" element={<FreelancerProject mine key="mine" />} />
           <Route path="projects/:id" element={<FreelancerView />} />
           <Route path="execution/:id" element={<FreelancerExecution />} />
         </Route>

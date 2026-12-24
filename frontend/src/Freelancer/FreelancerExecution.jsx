@@ -7,6 +7,7 @@ function FreelancerExecution() {
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [error, setError] = useState("");
+  const [work, setWork] = useState({});
 
   useEffect(() => {
     async function fetchProject() {
@@ -27,42 +28,61 @@ function FreelancerExecution() {
     fetchProject();
   }, [id]);
 
-const handleTaskAction = async (taskId, currentStatus) => {
-  const newStatus =
-    currentStatus === "not_started" ? "in_progress" : "completed";
+  const handleTaskAction = async (taskId, status) => {
+    setError("");
+    try {
+      const data = await apiFetch(`/projects/${id}`, {
+        method: "PATCH",
+        body:
+          status === "submitted"
+            ? { taskId, status, ...work[taskId] }
+            : { taskId, status },
+      });
+      setProject(data);
+      setTasks(data.tasks);
+    } catch (error) {
+      setError(error.message);
+    }
+  };
 
-  await apiFetch(`/projects/${id}`, {
-    method: "PATCH",
-    body: { taskId, status: newStatus },
-  });
-
-  const updatedTasks = tasks.map((t) =>
-    t.id === taskId ? { ...t, status: newStatus } : t,
-  );
-
-  setTasks(updatedTasks);
-};
+  const updateWork = (taskId, field, value) =>
+    setWork({ ...work, [taskId]: { ...work[taskId], [field]: value } });
 
   if (!project) {
     return <div className="text-white p-10">{error || "Loading project..."}</div>;
   }
 
-  const completedTasks = tasks.filter((t) => t.status === "completed").length;
+  const completedTasks = tasks.filter((t) => t.status === "approved").length;
   const totalTasks = tasks.length;
   const progressPercent =
     totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
   const totalValue = tasks.reduce((sum, t) => sum + t.price, 0);
-  const earnedValue = tasks
-    .filter((t) => t.status === "completed")
-    .reduce((sum, t) => sum + t.price, 0);
+  const paidPayouts = project.payouts.filter((p) => p.status === "paid");
+  const earnedValue = paidPayouts.reduce((sum, p) => sum + p.amount, 0);
+  const paidFor = (taskId) =>
+    paidPayouts.find((p) => p.taskId === taskId)?.amount || 0;
 
   const getStatusStyle = (status) => {
-    if (status === "completed")
+    if (status === "submitted")
+      return {
+        bg: "bg-yellow-500/20",
+        text: "text-yellow-400",
+        border: "border-yellow-500/30",
+        label: "Submitted",
+      };
+    if (status === "rejected")
+      return {
+        bg: "bg-red-500/20",
+        text: "text-red-400",
+        border: "border-red-500/30",
+        label: "Rejected",
+      };
+    if (status === "approved")
       return {
         bg: "bg-green-500/20",
         text: "text-green-400",
         border: "border-green-500/30",
-        label: "Completed",
+        label: "Approved",
       };
     if (status === "in_progress")
       return {
@@ -98,7 +118,7 @@ const handleTaskAction = async (taskId, currentStatus) => {
             />
           </div>
           <p className="text-gray-500 text-xs">
-            {completedTasks} of {totalTasks} tasks completed
+            {completedTasks} of {totalTasks} tasks approved
           </p>
         </div>
 
@@ -136,10 +156,11 @@ const handleTaskAction = async (taskId, currentStatus) => {
       </div>
 
       {/* Task Cards */}
+      {error && <p className="text-red-400 mb-4">{error}</p>}
       <div className="space-y-4">
         {tasks.map((task) => {
           const statusStyle = getStatusStyle(task.status);
-          const isCompleted = task.status === "completed";
+          const isCompleted = task.status === "approved";
 
           return (
             <div
@@ -198,13 +219,55 @@ const handleTaskAction = async (taskId, currentStatus) => {
                 <p className="mt-3 text-sm text-purple-400">
                   Deliverable: {task.deliverable}
                 </p>
+                {task.submission?.text && (
+                  <p className="text-gray-300 text-sm mt-3">
+                    <span className="text-white/50">Submission:</span>{" "}
+                    {task.submission.text}
+                  </p>
+                )}
+                {task.submission?.link && (
+                  <a
+                    href={task.submission.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-purple-400 text-sm mt-1 block break-all hover:underline"
+                  >
+                    {task.submission.link}
+                  </a>
+                )}
+                {task.submission?.note && (
+                  <p className="text-red-400 text-sm mt-1">
+                    <span className="text-white/50">Client's note:</span>{" "}
+                    {task.submission.note}
+                  </p>
+                )}
+                {task.status === "in_progress" && (
+                  <div className="mt-3 space-y-2">
+                    <input
+                      value={work[task.id]?.text || ""}
+                      onChange={(e) =>
+                        updateWork(task.id, "text", e.target.value)
+                      }
+                      placeholder="Describe what you're delivering"
+                      className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white text-sm focus:outline-none focus:border-gray-400"
+                    />
+                    <input
+                      value={work[task.id]?.link || ""}
+                      onChange={(e) =>
+                        updateWork(task.id, "link", e.target.value)
+                      }
+                      placeholder="Link to your work (https://...)"
+                      className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white text-sm focus:outline-none focus:border-gray-400"
+                    />
+                  </div>
+                )}
               </div>
 
               
               <div className="flex flex-col items-end gap-2 flex-shrink-0">
                 <p className="text-base font-semibold">
                   <span className="text-green-400">
-                    ${isCompleted ? task.price : 0}
+                    ${paidFor(task.id)}
                   </span>
                   <span className="text-gray-400"> / ${task.price}</span>
                 </p>
@@ -231,14 +294,23 @@ const handleTaskAction = async (taskId, currentStatus) => {
                   )}
                   {statusStyle.label}
                 </span>
-                {!isCompleted && (
+                {!isCompleted && task.status !== "submitted" && (
                   <button
-                    onClick={() => handleTaskAction(task.id, task.status)}
+                    onClick={() =>
+                      handleTaskAction(
+                        task.id,
+                        task.status === "in_progress"
+                          ? "submitted"
+                          : "in_progress",
+                      )
+                    }
                     className="mt-1 px-4 py-1.5 bg-purple-600 hover:bg-purple-500 rounded-lg text-xs font-medium transition-all"
                   >
                     {task.status === "not_started"
                       ? "Start Task"
-                      : "Submit Task"}
+                      : task.status === "rejected"
+                        ? "Resume Task"
+                        : "Submit Task"}
                   </button>
                 )}
               </div>

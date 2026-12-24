@@ -5,29 +5,33 @@ import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../api";
 
 
-function FreelancerProject() {
+function FreelancerProject({ mine = false }) {
   const [projects, setProjects] = useState([]);
   const [loggedInUser] = useState(localStorage.getItem("loggedInUser"));
   const Navigate = useNavigate();
-  async function fetchProjects() {
-    try {
-      setProjects(await apiFetch("/projects/available"));
-    } catch (error) {
-      console.error("Failed to fetch projects:", error);
-    }
-  }
   useEffect(() => {
+    async function fetchProjects() {
+      try {
+        setProjects(
+          await apiFetch(mine ? "/projects/mine" : "/projects/available"),
+        );
+      } catch (error) {
+        console.error("Failed to fetch projects:", error);
+      }
+    }
     fetchProjects();
-  }, []);
+  }, [mine]);
 
   return (
     <div className="min-h-screen bg-[#070B1A] text-white p-8">
       <div className="flex justify-between items-center mb-10">
         <div>
-          <h1 className="text-5xl font-bold">Current Projects</h1>
+          <h1 className="text-5xl font-bold">{mine ? "My Projects" : "Current Projects"}</h1>
 
           <p className="text-zinc-400 mt-2">
-            Browse available projects and start earning.
+            {mine
+              ? "Projects you have claimed."
+              : "Browse available projects and start earning."}
           </p>
         </div>
 
@@ -39,12 +43,12 @@ function FreelancerProject() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
         <div className="rounded-3xl border border-purple-500/10 bg-[#0B1020]/70 backdrop-blur-md p-6">
-          <p className="text-zinc-400">Available Projects</p>
+          <p className="text-zinc-400">{mine ? "Claimed Projects" : "Available Projects"}</p>
           <h2 className="text-4xl font-bold mt-2">{projects.length}</h2>
         </div>
 
         <div className="rounded-3xl border border-purple-500/10 bg-[#0B1020]/70 backdrop-blur-md p-6">
-          <p className="text-zinc-400">Potential Tasks</p>
+          <p className="text-zinc-400">{mine ? "Total Tasks" : "Potential Tasks"}</p>
           <h2 className="text-4xl font-bold mt-2">
             {projects.reduce((acc, project) => acc + project.tasks.length, 0)}
           </h2>
@@ -60,7 +64,9 @@ function FreelancerProject() {
           <h2 className="text-4xl font-bold">Nothing assigned yet</h2>
 
           <p className="text-zinc-400 mt-4">
-            New opportunities will appear here once projects become available.
+            {mine
+              ? "Projects you claim will appear here."
+              : "New opportunities will appear here once projects become available."}
           </p>
         </div>
       ) : (
@@ -149,7 +155,9 @@ function FreelancerProject() {
 
                 <button
                   onClick={() =>
-                    Navigate(`/freelancer/projects/${project._id}`)
+                    Navigate(
+                      `/freelancer/${mine ? "execution" : "projects"}/${project._id}`,
+                    )
                   }
                   className="
     w-full mt-5 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-500 hover:to-violet-500 transition-all font-medium">

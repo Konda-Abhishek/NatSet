@@ -10,7 +10,7 @@ const {
   updateTaskStatus,
   getAvailableTasks,
   assignProject,
-  completeProject,
+  getMyProjects,
 } = require("../Controllers/TaskController.js");
 
 router.use(ensureAuthenticated);
@@ -22,11 +22,11 @@ router.param("id", (req, res, next, id) => {
 });
 
 router.get("/available", requireRole("freelancer"), getAvailableTasks);
+router.get("/mine", requireRole("freelancer"), getMyProjects);
 router.get("/", requireRole("client"), getAllTasks);
 router.get("/:id", getTaskById);
 router.patch("/:id/assign", requireRole("freelancer"), assignProject);
 router.patch("/:id", updateTaskStatus);
-router.patch("/:id/complete", requireRole("client"), completeProject);
 
 
 module.exports = router;
