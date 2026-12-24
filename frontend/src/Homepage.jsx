@@ -3,6 +3,10 @@ import {Link} from "react-router-dom";
 import React from "react";
 import Signup from "./Signup";
 
+const LEARN_MORE_URL =
+  import.meta.env.VITE_LEARN_MORE_URL ||
+  "https://github.com/Konda-Abhishek/NatSet";
+
 export default function MyPage() {
   return (
     <div className="absolute inset-0 -z-10 bg-[#060010] w-full h-full overflow-hidden">
@@ -47,7 +51,7 @@ export default function MyPage() {
             <button
               onClick={() =>
                 window.open(
-                  "https://github.com/LazyBrain-spiral",
+                  LEARN_MORE_URL,
                   "_blank",
                   "noopener,noreferrer",
                 )

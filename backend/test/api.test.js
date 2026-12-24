@@ -74,6 +74,13 @@ test("every project route rejects a missing or bad token", async () => {
     ["get", "/projects"],
     ["get", "/projects/available"],
     ["get", "/projects/mine"],
+    ["get", "/projects/stats"],
+    ["delete", `/projects/${id}`],
+    ["patch", `/projects/${id}/release`],
+    ["patch", `/projects/${id}/rating`],
+    ["get", `/projects/${id}/messages`],
+    ["post", `/projects/${id}/messages`],
+    ["get", `/auth/users/${client.id}`],
     ["get", `/projects/${id}`],
     ["patch", `/projects/${id}`],
     ["patch", `/projects/${id}/assign`],
@@ -117,7 +124,7 @@ test("saving ignores status, ownership and task state sent by the browser", asyn
     projectStatus: "completed",
     clientId: otherClient.id,
     freelancerId: freelancer.id,
-    tasks: [{ id: 9, title: "One", price: -5, status: "submitted" }],
+    tasks: [{ id: 9, title: "One", price: 5, status: "submitted" }],
   });
   const { body } = await as(client, "get", `/projects/${id}`);
   assert.equal(body.projectStatus, "open");
@@ -125,7 +132,9 @@ test("saving ignores status, ownership and task state sent by the browser", asyn
   assert.equal(body.freelancerId, undefined);
   assert.equal(body.tasks[0].id, 1);
   assert.equal(body.tasks[0].status, "not_started");
-  assert.equal(body.tasks[0].price, 0);
+  assert.equal(body.tasks[0].price, 5);
+  const bad = { title: "Bad", tasks: [{ title: "One", price: -5 }] };
+  assert.equal((await as(client, "post", "/save", { data: bad })).status, 400);
 });
 
 test("two simultaneous claims give one 200 and one 409", async () => {
@@ -222,9 +231,125 @@ test("task generation returns 503 when Ollama is down", async (t) => {
     throw new Error("connection refused");
   });
   const res = await as(client, "post", "/chat", {
-    messages: [{ role: "user", content: "Build a site" }],
+    goal: "Build a site",
     budget: 100,
   });
   assert.equal(res.status, 503);
   assert.equal(res.body.data, undefined);
+});
+
+const aiReply = (count) =>
+  "Project Title: Bakery Site\n\n" +
+  Array.from({ length: count }, (_, i) =>
+    `${i + 1}. Task ${i + 1}\nSummary: Do ${i + 1}\nPrice: ${i + 1}`,
+  ).join("\n\n");
+
+const mockOllama = (t, content) =>
+  t.mock.method(globalThis, "fetch", async () => Response.json({ message: { content } }));
+
+test("task generation honours the task count and spends the exact budget", async (t) => {
+  const ollama = mockOllama(t, aiReply(3));
+  const res = await as(client, "post", "/chat", { goal: "Bakery", budget: 100, taskCount: 3 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.title, "Bakery Site");
+  assert.equal(res.body.data.tasks.length, 3);
+  assert.equal(res.body.data.tasks.reduce((sum, task) => sum + task.price, 0), 100);
+  const sent = JSON.parse(ollama.mock.calls[0].arguments[1].body);
+  assert.match(sent.messages[0].content, /exactly 3 freelancer-ready/);
+});
+
+test("task generation never invents tasks and checks its input", async (t) => {
+  mockOllama(t, "Sorry, I cannot help with that.");
+  assert.equal((await as(client, "post", "/chat", { goal: "x", budget: 100 })).status, 502);
+  assert.equal((await as(client, "post", "/chat", { goal: "x", budget: 0 })).status, 400);
+  assert.equal((await as(client, "post", "/chat", { goal: "x", budget: 9, taskCount: 999 })).status, 400);
+});
+
+const finishTask = async (user, id, taskId) => {
+  await move(user, id, "in_progress", { taskId });
+  await move(user, id, "submitted", { taskId, text: "Done" });
+  assert.equal((await move(client, id, "approved", { taskId })).status, 200);
+};
+
+test("a due date is stored and a malformed one refused", async () => {
+  const id = await createProject(client, { dueDate: "2030-01-31" });
+  assert.equal((await as(client, "get", `/projects/${id}`)).body.dueDate, "2030-01-31");
+  for (const dueDate of ["soon", "2030-02-31", "31/01/2030"]) {
+    const data = { title: "x", tasks: [{ title: "a", price: 1 }], dueDate };
+    assert.equal((await as(client, "post", "/save", { data })).status, 400, dueDate);
+  }
+});
+
+test("only the owner can delete, and only while unclaimed", async () => {
+  const id = await createProject();
+  assert.equal((await as(otherClient, "delete", `/projects/${id}`)).status, 403);
+  assert.equal((await as(client, "delete", `/projects/${id}`)).status, 200);
+  assert.equal((await as(client, "get", `/projects/${id}`)).status, 404);
+  assert.equal((await as(client, "delete", `/projects/${await claimedProject()}`)).status, 409);
+});
+
+test("releasing keeps paid work and pays the next freelancer for the rest", async () => {
+  const id = await claimedProject();
+  await finishTask(freelancer, id, 1);
+  await move(freelancer, id, "in_progress", { taskId: 2 });
+  await move(freelancer, id, "submitted", { taskId: 2, text: "Half done" });
+  assert.equal((await as(otherFreelancer, "patch", `/projects/${id}/release`)).status, 403);
+  assert.equal((await as(client, "patch", `/projects/${id}/release`)).status, 409, "review first");
+  assert.equal((await as(freelancer, "patch", `/projects/${id}/release`)).status, 200);
+
+  const open = (await as(client, "get", `/projects/${id}`)).body;
+  assert.equal(open.projectStatus, "open");
+  assert.equal(open.freelancerId, undefined);
+  assert.deepEqual(open.tasks.map((task) => task.status), ["approved", "not_started"]);
+  assert.equal(open.tasks[1].submission?.text, undefined);
+  assert.equal((await as(client, "delete", `/projects/${id}`)).status, 409, "has paid work");
+
+  const earned = async (user) => (await as(user, "get", "/projects/stats")).body.paid;
+  const before = [await earned(freelancer), await earned(otherFreelancer)];
+  await as(otherFreelancer, "patch", `/projects/${id}/assign`);
+  await finishTask(otherFreelancer, id, 2);
+  assert.deepEqual([await earned(freelancer), await earned(otherFreelancer)], [before[0], before[1] + 50]);
+  assert.equal((await as(client, "get", `/projects/${id}`)).body.projectStatus, "completed");
+});
+
+test("ratings need a finished project and feed the freelancer's average", async () => {
+  const ids = [];
+  for (const rating of [5, 4]) {
+    const id = await createProject();
+    await as(otherFreelancer, "patch", `/projects/${id}/assign`);
+    assert.equal((await as(client, "patch", `/projects/${id}/rating`, { rating })).status, 409);
+    await finishTask(otherFreelancer, id, 1);
+    await finishTask(otherFreelancer, id, 2);
+    assert.equal((await as(client, "patch", `/projects/${id}/rating`, { rating })).status, 200);
+    ids.push(id);
+  }
+  assert.equal((await as(otherClient, "patch", `/projects/${ids[0]}/rating`, { rating: 1 })).status, 403);
+  assert.equal((await as(client, "patch", `/projects/${ids[0]}/rating`, { rating: 6 })).status, 400);
+  const { body } = await as(client, "get", `/auth/users/${otherFreelancer.id}`);
+  assert.equal(body.rating, 4.5);
+  assert.equal(body.ratingCount, 2);
+});
+
+test("messages stay between the client and the current freelancer", async () => {
+  const id = await createProject();
+  const path = `/projects/${id}/messages`;
+  assert.equal((await as(client, "post", path, { text: "Hi" })).status, 409, "nobody to talk to");
+  await as(freelancer, "patch", `/projects/${id}/assign`);
+  assert.equal((await as(client, "post", path, { text: "Hi" })).status, 201);
+  assert.equal((await as(freelancer, "post", path, { text: "Hello" })).status, 201);
+  assert.equal((await as(freelancer, "post", path, { text: "  " })).status, 400);
+  assert.equal((await as(otherFreelancer, "get", path)).status, 403);
+  assert.deepEqual((await as(client, "get", path)).body.map((m) => m.text), ["Hi", "Hello"]);
+
+  await as(freelancer, "patch", `/projects/${id}/release`);
+  await as(otherFreelancer, "patch", `/projects/${id}/assign`);
+  assert.deepEqual((await as(otherFreelancer, "get", path)).body, [], "old thread stays private");
+});
+
+test("stats count only the user's own projects", async () => {
+  const empty = await createUser("freshclient", "client");
+  await createProject(empty);
+  assert.deepEqual((await as(empty, "get", "/projects/stats")).body, {
+    open: 1, active: 0, completed: 0, awaitingReview: 0, paid: 0,
+  });
 });

@@ -1,6 +1,6 @@
 # NatSet
 
-A two-sided freelance marketplace. A client describes a goal and a budget, a local Ollama model splits it into five priced tasks, and a freelancer claims the project and works through them. The client approves or rejects each submission, and approving a task records its payout.
+A two-sided freelance marketplace. A client describes a goal and a budget, a local Ollama model splits it into priced tasks, and the client edits the plan before saving it. A freelancer claims the project and works through the tasks. The client approves or rejects each submission, and approving a task records its payout.
 
 Payouts are a simulated ledger. No real money moves.
 
@@ -30,15 +30,27 @@ npm run dev              # http://localhost:5173
 | --- | --- | --- |
 | `MONGO_CONN` | backend | MongoDB connection string (required) |
 | `JWT_SECRET` | backend | Key that signs login tokens (required) |
+| `JWT_EXPIRES_IN` | backend | How long a login lasts, default `24h` |
 | `PORT` | backend | API port, default `3001` |
 | `CLIENT_URL` | backend | Frontend address allowed by CORS, default `http://localhost:5173` |
+| `OLLAMA_URL` | backend | Ollama address, default `http://localhost:11434` |
+| `OLLAMA_MODEL` | backend | Model that writes the plan, default `llama2` |
+| `OLLAMA_TIMEOUT_MS` | backend | How long to wait for the model, default `180000` |
+| `DEFAULT_TASKS` | backend | Tasks per plan when the client doesn't choose, default `5` |
+| `MAX_TASKS` | backend | Most tasks allowed in a project, default `10` |
 | `VITE_API_URL` | frontend | API address, default `http://localhost:3001` |
+| `VITE_CURRENCY` | frontend | Currency code for prices, default `USD` |
+| `VITE_LEARN_MORE_URL` | frontend | Where the homepage's Learn More button goes |
 
 ## How a task moves
 
 `not_started` → `in_progress` → `submitted` → `approved` or `rejected`
 
-The freelancer starts and submits, and the client approves or rejects with a note. The freelancer can resume a rejected task. A project completes when all its tasks are approved.
+The freelancer starts and submits, and the client approves or rejects with a note. The freelancer can resume a rejected task. A project completes when all its tasks are approved, and the client can then rate the freelancer.
+
+- The client can delete a project nobody has claimed, unless it has paid tasks.
+- Either side can end a claimed project. Paid tasks stay paid and the rest reopen for another freelancer. The client must review submitted tasks first.
+- The client and the current freelancer can message each other on the project page.
 
 ## Checks
 

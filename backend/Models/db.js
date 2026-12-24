@@ -1,9 +1,9 @@
 const mongoose = require("mongoose");
 
-const mongo_url = process.env.MONGO_CONN;
+const { mongoUrl } = require("../config");
 
 mongoose
-  .connect(mongo_url)
+  .connect(mongoUrl)
   .then(() => {
     console.log("mongodb is connected!");
   })

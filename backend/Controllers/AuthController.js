@@ -1,6 +1,8 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const UserModel = require("../Models/User"); 
+const Task = require("../Models/Tasks");
+const { jwtSecret, jwtExpiresIn } = require("../config");
 
 
 const signup = async (req, res) => {
@@ -58,8 +60,8 @@ const login = async (req, res) => {
     
     const jwtToken = jwt.sign(
       { email: user.email, _id: user._id, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: "24h" },
+      jwtSecret,
+      { expiresIn: jwtExpiresIn },
     );
 
     res.status(200).json({
@@ -84,7 +86,16 @@ const getUserById = async (req, res) => {
     const { id } = req.params;
     const user = await UserModel.findById(id);
     if (!user) return res.status(404).json({ error: "User not found" });
-    res.json({ name: user.name, role: user.role });
+    const [ratings] = await Task.aggregate([
+      { $match: { freelancerId: id, rating: { $exists: true } } },
+      { $group: { _id: null, average: { $avg: "$rating" }, count: { $sum: 1 } } },
+    ]);
+    res.json({
+      name: user.name,
+      role: user.role,
+      rating: ratings ? Math.round(ratings.average * 10) / 10 : null,
+      ratingCount: ratings?.count || 0,
+    });
   } catch (err) {
     res.status(500).json({ error: "Server error" });
   }

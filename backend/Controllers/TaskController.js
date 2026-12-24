@@ -113,7 +113,11 @@ const updateTaskStatus = async (req, res) => {
 
     // Matching on the old status again stops two requests both succeeding.
     let project = await Task.findOneAndUpdate(
-      { _id: id, tasks: { $elemMatch: { id: taskId, status: { $in: from } } } },
+      {
+        _id: id,
+        freelancerId: existing.freelancerId,
+        tasks: { $elemMatch: { id: taskId, status: { $in: from } } },
+      },
       { $set: changes },
       { returnDocument: "after" },
     );
@@ -124,7 +128,11 @@ const updateTaskStatus = async (req, res) => {
     if (status === "approved") {
       await Payout.updateOne(
         { ...payoutKey, status: "pending" },
-        { status: "paid", paidAt: new Date() },
+        {
+          status: "paid",
+          paidAt: new Date(),
+          freelancerId: existing.freelancerId,
+        },
       );
       const finished = await Task.findOneAndUpdate(
         { _id: id, tasks: { $not: { $elemMatch: { status: { $ne: "approved" } } } } },

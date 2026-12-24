@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../api";
+import { STATUS_LABELS, formatDate, formatMoney } from "../format";
+import ProjectMessages from "../components/ProjectMessages";
 
 function ClientProject() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [freelancer, setFreelancer] = useState(null);
@@ -46,6 +49,45 @@ function ClientProject() {
     }
   };
 
+  const handleDelete = async () => {
+    if (!window.confirm("Delete this project? This cannot be undone.")) return;
+    try {
+      await apiFetch(`/projects/${id}`, { method: "DELETE" });
+      navigate("/client/projects");
+    } catch (error) {
+      setError(error.message);
+    }
+  };
+
+  const handleRelease = async () => {
+    if (
+      !window.confirm(
+        "Remove this freelancer? Paid tasks stay paid and the rest reopen for someone else.",
+      )
+    )
+      return;
+    try {
+      await apiFetch(`/projects/${id}/release`, { method: "PATCH" });
+      navigate("/client/projects");
+    } catch (error) {
+      setError(error.message);
+    }
+  };
+
+  const handleRate = async (rating) => {
+    setError("");
+    try {
+      await apiFetch(`/projects/${id}/rating`, {
+        method: "PATCH",
+        body: { rating },
+      });
+      setProject({ ...project, rating });
+      setFreelancer(await apiFetch(`/auth/users/${project.freelancerId}`));
+    } catch (error) {
+      setError(error.message);
+    }
+  };
+
   if (!project) {
     return <div className="text-white p-10">{error || "Loading project..."}</div>;
   }
@@ -63,18 +105,7 @@ function ClientProject() {
   const freelancerData = freelancer || {
     name: "Unassigned",
     role: "No freelancer yet",
-    rating: null,
-    avatar: null,
   };
-
-  const startDate = project.createdAt
-    ? new Date(project.createdAt).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
-    : "Not set";
-  const dueDate = project.dueDate || "Not set";
 
   const getStatusStyle = (status) => {
     if (status === "submitted")
@@ -124,7 +155,7 @@ function ClientProject() {
       <h1 className="text-4xl font-bold mb-2">{project.title}</h1>
       <p className="text-gray-400 mb-8">{project.prompt}</p>
 
-      <div className="bg-[#111827] border border-white/10 rounded-xl p-5 mb-8 grid grid-cols-5 gap-6">
+      <div className="bg-[#111827] border border-white/10 rounded-xl p-5 mb-8 grid grid-cols-2 2xl:grid-cols-5 gap-6">
         <div>
           <p className="text-gray-400 text-sm mb-1">Progress</p>
           <p className="text-purple-400 text-2xl font-bold mb-2">
@@ -146,30 +177,28 @@ function ClientProject() {
           <p className="text-gray-400 text-sm mb-2">Assigned Freelancer</p>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-sm font-bold flex-shrink-0">
-              {freelancerData.avatar ? (
-                <img
-                  src={freelancerData.avatar}
-                  className="w-full h-full rounded-full object-cover"
-                  alt={freelancerData.name}
-                />
-              ) : (
-                (freelancerData.name || "U")
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")
-                  .toUpperCase()
-                  .slice(0, 2)
-              )}
+              {freelancerData.name
+                .split(" ")
+                .map((n) => n[0])
+                .join("")
+                .toUpperCase()
+                .slice(0, 2)}
             </div>
             <div>
               <p className="font-semibold text-sm">{freelancerData.name}</p>
               <p className="text-gray-400 text-xs">{freelancerData.role}</p>
-              <div className="flex items-center gap-1 mt-0.5">
-                <span className="text-yellow-400 text-xs">★</span>
-                <span className="text-gray-400 text-xs">
-                  {freelancerData.rating}
-                </span>
-              </div>
+              {freelancer && (
+                <p className="text-gray-400 text-xs mt-0.5">
+                  {freelancer.rating ? (
+                    <>
+                      <span className="text-yellow-400">★</span>{" "}
+                      {freelancer.rating} ({freelancer.ratingCount})
+                    </>
+                  ) : (
+                    "No ratings yet"
+                  )}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -178,8 +207,8 @@ function ClientProject() {
         <div className="border-l border-white/10 pl-6">
           <p className="text-gray-400 text-sm mb-1">Earned / Total Value</p>
           <p className="text-2xl font-bold mb-2">
-            <span className="text-green-400">${earnedValue}</span>
-            <span className="text-gray-400 text-lg"> / ${totalValue}</span>
+            <span className="text-green-400">{formatMoney(earnedValue)}</span>
+            <span className="text-gray-400 text-lg"> / {formatMoney(totalValue)}</span>
           </p>
           <div className="w-full bg-white/10 rounded-full h-1.5 mb-1">
             <div
@@ -200,9 +229,9 @@ function ClientProject() {
           <div className="text-purple-400 text-2xl">📅</div>
           <div>
             <p className="text-gray-400 text-xs">Start Date</p>
-            <p className="text-sm font-semibold mb-2">{startDate}</p>
+            <p className="text-sm font-semibold mb-2">{formatDate(project.createdAt)}</p>
             <p className="text-gray-400 text-xs">Due Date</p>
-            <p className="text-sm font-semibold">{dueDate}</p>
+            <p className="text-sm font-semibold">{formatDate(project.dueDate)}</p>
           </div>
         </div>
 
@@ -219,17 +248,28 @@ function ClientProject() {
                     : "bg-white/5 text-gray-400"
               }`}
             >
-              {project.projectStatus === "completed"
-                ? "✅ Completed"
-                : project.projectStatus === "assigned"
-                  ? "🔧 In Progress"
-                  : "📋 Open"}
+              {STATUS_LABELS[project.projectStatus]}
             </span>
           </div>
         </div>
       </div>
 
     
+      {project.projectStatus === "completed" && (
+        <div className="mb-6 flex items-center gap-2">
+          <span className="text-gray-400 text-sm">Rate {freelancerData.name}:</span>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              onClick={() => handleRate(star)}
+              aria-label={`${star} out of 5`}
+              className={`text-2xl ${star <= (project.rating || 0) ? "text-yellow-400" : "text-gray-600 hover:text-yellow-400"}`}
+            >
+              ★
+            </button>
+          ))}
+        </div>
+      )}
       {error && <p className="text-red-400 mb-4">{error}</p>}
       <div className="space-y-4">
         {tasks.map((task) => {
@@ -328,9 +368,9 @@ function ClientProject() {
               <div className="flex flex-col items-end gap-2 flex-shrink-0">
                 <p className="text-base font-semibold">
                   <span className="text-green-400">
-                    ${paidFor(task.id)}
+                    {formatMoney(paidFor(task.id))}
                   </span>
-                  <span className="text-gray-400"> / ${task.price}</span>
+                  <span className="text-gray-400"> / {formatMoney(task.price)}</span>
                 </p>
                 <span
                   className={`flex items-center gap-1.5 text-xs px-3 py-1 rounded-full border ${statusStyle.bg} ${statusStyle.text} ${statusStyle.border}`}
@@ -380,6 +420,27 @@ function ClientProject() {
           );
         })}
       </div>
+
+      {project.freelancerId && (
+        <ProjectMessages projectId={id} otherName={freelancerData.name} />
+      )}
+
+      {project.projectStatus === "open" && completedTasks === 0 && (
+        <button
+          onClick={handleDelete}
+          className="mt-8 px-4 py-2 bg-white/10 hover:bg-red-600 rounded-lg text-sm font-medium transition-all"
+        >
+          Delete project
+        </button>
+      )}
+      {project.projectStatus === "assigned" && (
+        <button
+          onClick={handleRelease}
+          className="mt-8 px-4 py-2 bg-white/10 hover:bg-red-600 rounded-lg text-sm font-medium transition-all"
+        >
+          Remove freelancer and reopen
+        </button>
+      )}
     </div>
   );
 }

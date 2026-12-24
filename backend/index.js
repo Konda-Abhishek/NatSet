@@ -1,17 +1,18 @@
 const express = require("express");
-const app = express();
 const cors = require("cors");
+const joi = require("joi");
+const config = require("./config");
+require("./Models/db.js");
+const Task = require("./Models/Tasks.js");
 const AuthRouter = require("./Routes/AuthRouter.js");
 const TaskRouter = require("./Routes/TaskRouter.js");
 const ensureAuthenticated = require("./Middlewares/EnsureAuthenticated");
 const requireRole = require("./Middlewares/RequireRole");
+const { generateTasks } = require("./taskGenerator");
 
-require("dotenv").config();
-require("./Models/db.js");
+const app = express();
 
-const PORT = process.env.PORT || 3001;
-
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
+app.use(cors({ origin: config.clientUrl }));
 app.use(express.json());
 
 app.get("/ping", (req, res) => res.send("pong"));
@@ -19,245 +20,86 @@ app.get("/ping", (req, res) => res.send("pong"));
 app.use("/auth", AuthRouter);
 app.use("/projects", TaskRouter);
 
+const chatSchema = joi.object({
+  goal: joi.string().trim().max(2000).required(),
+  budget: joi.number().positive().max(1e9).required(),
+  taskCount: joi.number().integer().min(1).max(config.maxTasks).default(config.defaultTasks),
+});
+
 app.post("/chat", ensureAuthenticated, requireRole("client"), async (req, res) => {
-  const { messages, budget } = req.body;
-  if (!messages || !Array.isArray(messages)) {
-    return res.status(400).json({ error: "messages array is required" });
-  }
-  const userPrompt = messages[messages.length - 1].content;
-  console.log("Creating tasks for:", userPrompt);
+  const { error, value } = chatSchema.validate(req.body ?? {});
+  if (error) return res.status(400).json({ error: error.message });
+  const { goal, budget, taskCount } = value;
   try {
-    const ollamaRes = await fetch("http://localhost:11434/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "llama2",
-        messages: [
-          {
-            role: "user",
-            content: `You are a project manager breaking down a client's goal into exactly 5 freelancer-ready tasks.
-
-                      Goal: "${userPrompt}"
-
-                      Each task must be written as a clear work order that a freelancer can pick up and execute independently — no prior context assumed.
-
-                      Requirements:
-                      - Each task is self-contained with a defined scope, so a freelancer knows exactly what to build or deliver
-                      - Include acceptance criteria (what "done" looks like) for each task
-                      - Specify any inputs the freelancer will need (e.g. designs, APIs, credentials, assets)
-                      - Tasks must be logically sequenced so output of one can feed into the next
-                      - No vague tasks like "research", "set up", "review", "finalization", or "launch" — every task must produce a concrete deliverable
-                      - The 5th task must be a real deliverable, NOT a wrap-up like "finalization", "launch", "review", or "deploy"
-                      - Written in plain, professional language a non-technical client could also understand
-                      - Total budget for this project is $${budget}. Allocate it across the 5 tasks based on complexity. Higher complexity = higher price.
-
-                      Output format strictly (follow this exactly, no deviations):
-                      Project Title: A short 5-word max professional title for this project.
-
-                      1. Task Title
-                      Summary: One sentence describing the deliverable.
-                      Scope: What exactly needs to be done.
-                      Inputs: What the freelancer needs to start (designs, APIs, credentials, etc.).
-                      Deliverable: The specific file, feature, or artifact they hand back.
-                      Price: number only, no symbols
-
-                      2. Task Title
-                      Summary: ...
-                      Scope: ...
-                      Inputs: ...
-                      Deliverable: ...
-                      Price: number only, no symbols
-
-                      3. Task Title
-                      Summary: ...
-                      Scope: ...
-                      Inputs: ...
-                      Deliverable: ...
-                      Price: number only, no symbols
-
-                      4. Task Title
-                      Summary: ...
-                      Scope: ...
-                      Inputs: ...
-                      Deliverable: ...
-                      Price: number only, no symbols
-
-                      5. Task Title
-                      Summary: ...
-                      Scope: ...
-                      Inputs: ...
-                      Deliverable: ...
-                      Price: number only, no symbols
-
-                      Only output the list. No intros, no explanations, no extra commentary.`,
-          },
-        ],
-        stream: false,
-      }),
-    });
-    if (!ollamaRes.ok) throw new Error("Ollama API error");
-    const data = await ollamaRes.json();
-    const aiResponse = data?.message?.content || "";
-    console.log("🤖 AI Response:", aiResponse);
-    const { tasks, projectTitle } = parseAIResponse(aiResponse, userPrompt,budget);
-    console.log("✅ Parsed tasks:", tasks);
-    res.json({
-      success: true,
-      data: {
-        prompt: userPrompt,
-        title: projectTitle,
-        createdAt: new Date().toISOString(),
-        aiResponse,
-        tasks,
-        projectStatus: "open",
-      },
-    });
+    const plan = await generateTasks(goal, budget, taskCount);
+    if (plan.tasks.length === 0) {
+      return res.status(502).json({
+        error: "The AI reply had no usable tasks. Please try again.",
+      });
+    }
+    res.json({ success: true, data: { prompt: goal, ...plan } });
   } catch (err) {
-    console.error(" Error:", err.message);
+    console.error("Task generation failed:", err.message);
     res.status(503).json({
       error: "Task generation is unavailable. Check that Ollama is running.",
     });
   }
 });
 
+// Accepts only real calendar days written as YYYY-MM-DD.
+const isoDay = (value, helpers) => {
+  const date = new Date(`${value}T00:00:00Z`);
+  const isReal = !isNaN(date) && date.toISOString().slice(0, 10) === value;
+  return isReal ? value : helpers.error("any.invalid");
+};
+
+const text = joi.string().trim().max(5000).allow("");
+const saveSchema = joi.object({
+  prompt: text,
+  title: joi.string().trim().max(200).required(),
+  aiResponse: joi.string().allow(""),
+  dueDate: joi.string().allow("").custom(isoDay, "date check"),
+  tasks: joi
+    .array()
+    .min(1)
+    .max(config.maxTasks)
+    .required()
+    .items(
+      joi.object({
+        title: joi.string().trim().max(200).required(),
+        summary: text,
+        scope: text,
+        inputs: text,
+        deliverable: text,
+        price: joi.number().min(0).max(1e9).precision(2).required(),
+      }),
+    ),
+});
+
 app.post("/save", ensureAuthenticated, requireRole("client"), async (req, res) => {
-  const Task = require("./Models/Tasks.js");
-  const { data } = req.body;
-  if (!data || !Array.isArray(data.tasks) || data.tasks.length === 0) {
-    return res.status(400).json({ error: "tasks array is required" });
-  }
+  // Unknown fields are dropped: status and ownership are never the browser's.
+  const { error, value } = saveSchema
+    .required()
+    .validate(req.body?.data, { stripUnknown: true });
+  if (error) return res.status(400).json({ error: error.message });
   try {
-    // Copy only what the client may set; status and ownership are ours.
     const savedTask = await Task.create({
-      prompt: data.prompt,
-      title: data.title,
-      aiResponse: data.aiResponse,
+      ...value,
+      tasks: value.tasks.map((task, i) => ({ ...task, id: i + 1 })),
       createdAt: new Date().toISOString(),
-      tasks: data.tasks.map((task, i) => ({
-        id: i + 1,
-        title: task.title,
-        summary: task.summary,
-        scope: task.scope,
-        inputs: task.inputs,
-        deliverable: task.deliverable,
-        description: task.description,
-        price: Math.max(0, Number(task.price) || 0),
-      })),
       clientId: req.user._id,
     });
-    console.log(" Saved to MongoDB:", savedTask._id);
     res.json({ success: true, id: savedTask._id });
   } catch (err) {
-    console.error("❌ Save error:", err.message);
+    console.error("Save error:", err.message);
     res.status(500).json({ error: "Failed to save" });
   }
 });
 
-function generateTitle(prompt) {
-  const trimmed = prompt.trim();
-  const short = trimmed.length > 60 ? trimmed.slice(0, 57) + "..." : trimmed;
-  return short.charAt(0).toUpperCase() + short.slice(1);
-}
-
-function parseAIResponse(text, userPrompt, budget) {
-  const tasks = [];
-  const titleMatch = text.match(/^Project Title:\s*(.+)/m);
-  const projectTitle = titleMatch
-    ? titleMatch[1].trim()
-    : generateTitle(userPrompt);
-  const bodyText = text.replace(/^Project Title:.+\n?/m, "");
-  const blocks = bodyText.split(/(?=^\d+\.\s)/m).filter((b) => b.trim());
-  for (const block of blocks) {
-    if (tasks.length >= 5) break;
-    const titleMatch = block.match(/^(\d+)\.\s+(.+)/m);
-    if (!titleMatch) continue;
-    const id = parseInt(titleMatch[1]);
-    const title = titleMatch[2].trim().replace(/^Task Title:\s*/i, "");
-    const summary = extractField(block, "Summary");
-    const price = extractField(block, "Price");
-    const scope = extractField(block, "Scope");
-    const inputs = extractField(block, "Inputs");
-    const deliverable = extractField(block, "Deliverable");
-    const descriptionParts = [];
-    if (summary) descriptionParts.push(summary);
-    if (scope) descriptionParts.push(`Scope: ${scope}`);
-    if (inputs) descriptionParts.push(`Inputs: ${inputs}`);
-    if (deliverable) descriptionParts.push(`Deliverable: ${deliverable}`);
-    tasks.push({
-      id,
-      title,
-      summary: summary || "",
-      scope: scope || "",
-      inputs: inputs || "",
-      deliverable: deliverable || "",
-      description: descriptionParts.join(" | "),
-      completed: false,
-      price: Number(price.replace(/[^0-9.]/g, "")) || 0,
-    });
-  }
-
-  if (budget) {
-    const totalAllocated = tasks.reduce((sum, t) => sum + t.price, 0);
-    if (totalAllocated > 0) {
-      tasks.forEach((t) => {
-        t.price = Math.round((t.price / totalAllocated) * Number(budget));
-      });
-    }
-  }
-
-  const genericTasks = [
-    {
-      title: "Define Project Requirements",
-      description: `Document all functional requirements for: ${userPrompt}`,
-    },
-    {
-      title: "Create Technical Specification",
-      description: "Write a detailed spec the freelancer can follow",
-    },
-    {
-      title: "Build Core Feature",
-      description: "Implement the primary functionality",
-    },
-    {
-      title: "Integrate and Connect Modules",
-      description: "Wire all components together and verify data flow",
-    },
-    {
-      title: "Deliver Tested Build",
-      description: "Hand off a tested, documented, ready-to-use build",
-    },
-  ];
-  while (tasks.length < 5) {
-    const next = genericTasks[tasks.length];
-    tasks.push({
-      id: tasks.length + 1,
-      title: next.title,
-      summary: next.description,
-      scope: "",
-      inputs: "",
-      deliverable: "",
-      description: next.description,
-      completed: false,
-      price: 0,
-    });
-  }
-  return { tasks: tasks.slice(0, 5), projectTitle };
-}
-
-function extractField(block, fieldName) {
-  const pattern = new RegExp(
-    `${fieldName}:\\s*([\\s\\S]*?)(?=\\n(?:Summary|Scope|Inputs|Deliverable|Price):|$)`,
-    "i",
-  );
-  const match = block.match(pattern);
-  return match ? match[1].replace(/\n/g, " ").trim() : "";
-}
-
-
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Backend running at http://localhost:${PORT}`);
-    console.log(`Make sure Ollama is running: ollama run llama2`);
+  app.listen(config.port, () => {
+    console.log(`Backend running on port ${config.port}`);
+    console.log(`Using Ollama model ${config.ollamaModel} at ${config.ollamaUrl}`);
   });
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Folder, Sparkles } from "lucide-react";
 import {Link} from "react-router-dom"
 import { apiFetch } from "../api";
+import StatCards from "../components/StatCards";
 
 export default function FreelancerDashboard() {
   const user = localStorage.getItem("loggedInUser") || "freelancer";
@@ -40,6 +41,10 @@ export default function FreelancerDashboard() {
         <p className="mt-4 text-zinc-400 text-xl">
           Let's build something great today.
         </p>
+      </div>
+
+      <div className="mt-8">
+        <StatCards paidLabel="Earned" />
       </div>
 
       {/* Current Projects */}

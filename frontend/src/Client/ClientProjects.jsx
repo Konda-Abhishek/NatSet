@@ -1,12 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../api";
-
-const STATUS_LABELS = {
-  open: "📋 Open",
-  assigned: "🔧 In Progress",
-  completed: "✅ Completed",
-};
+import { STATUS_LABELS, formatDate } from "../format";
 
 function ClientProjects() {
   const [projects, setProjects] = useState(null);
@@ -53,6 +48,11 @@ function ClientProjects() {
               </span>
             </div>
             <p className="text-gray-400 mt-1 text-sm">{project.prompt}</p>
+            {project.dueDate && (
+              <p className="text-gray-500 mt-2 text-xs">
+                Due {formatDate(project.dueDate)}
+              </p>
+            )}
           </Link>
         ))}
       </div>

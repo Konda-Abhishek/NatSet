@@ -13,7 +13,6 @@ const taskSchema = new mongoose.Schema({
       scope: String,
       inputs: String,
       deliverable: String,
-      description: String,
       price: Number,
       status: {
         type: String,
@@ -28,6 +27,8 @@ const taskSchema = new mongoose.Schema({
       },
     },
   ],
+  dueDate: String,
+  rating: { type: Number, min: 1, max: 5 },
   freelancerId: String,
   clientId: String,
   projectStatus: {

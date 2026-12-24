@@ -10,6 +10,10 @@ export async function apiFetch(path, { method = "GET", body } = {}) {
     },
     body: body && JSON.stringify(body),
   });
+  if (response.status === 401) {
+    // The login expired: clear it and go back to the sign-in page.
+    window.location.assign("/logout");
+  }
   const data = await response.json();
   if (!response.ok) {
     throw new Error(data.error || data.message || "Request failed");

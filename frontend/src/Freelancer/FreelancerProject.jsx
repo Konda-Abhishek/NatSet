@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../api";
+import { STATUS_LABELS, formatDate, formatMoney } from "../format";
 
 
 function FreelancerProject({ mine = false }) {
@@ -92,7 +93,7 @@ function FreelancerProject({ mine = false }) {
                   <h2 className="text-2xl font-bold">{project.title}</h2>
 
                   <span className="px-3 py-1 rounded-full bg-purple-600/20 text-purple-300 text-sm">
-                    AI Generated
+                    {STATUS_LABELS[project.projectStatus]}
                   </span>
                 </div>
 
@@ -105,8 +106,16 @@ function FreelancerProject({ mine = false }) {
                     {project.tasks.length} Tasks
                   </span>
 
+                  {project.dueDate && (
+                    <span className="px-3 py-1 rounded-full bg-zinc-800 text-zinc-300 text-sm">
+                      Due {formatDate(project.dueDate)}
+                    </span>
+                  )}
+
                   <span className="px-3 py-1 rounded-full bg-green-500/10 text-green-400 text-sm">
-                    ${project.tasks.reduce((sum, task) => sum + task.price, 0)}
+                    {formatMoney(
+                      project.tasks.reduce((sum, task) => sum + task.price, 0),
+                    )}
                   </span>
                 </div>
               </div>
@@ -134,7 +143,7 @@ function FreelancerProject({ mine = false }) {
                         </h3>
 
                         <span className="text-green-400 font-semibold">
-                          ${task.price}
+                          {formatMoney(task.price)}
                         </span>
                       </div>
 

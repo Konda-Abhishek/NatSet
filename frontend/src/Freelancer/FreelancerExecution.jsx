@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../api";
+import { formatDate, formatMoney } from "../format";
+import ProjectMessages from "../components/ProjectMessages";
 
 function FreelancerExecution() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [error, setError] = useState("");
@@ -47,6 +50,21 @@ function FreelancerExecution() {
 
   const updateWork = (taskId, field, value) =>
     setWork({ ...work, [taskId]: { ...work[taskId], [field]: value } });
+
+  const handleLeave = async () => {
+    if (
+      !window.confirm(
+        "Leave this project? Paid tasks stay yours, unfinished work is cleared.",
+      )
+    )
+      return;
+    try {
+      await apiFetch(`/projects/${id}/release`, { method: "PATCH" });
+      navigate("/freelancer/mine");
+    } catch (error) {
+      setError(error.message);
+    }
+  };
 
   if (!project) {
     return <div className="text-white p-10">{error || "Loading project..."}</div>;
@@ -102,7 +120,10 @@ function FreelancerExecution() {
   return (
     <div className="flex-1 p-10 text-white h-screen overflow-y-auto">
       <h1 className="text-4xl font-bold mb-2">{project.title}</h1>
-      <p className="text-gray-400 mb-8">{project.prompt}</p>
+      <p className="text-gray-400 mb-2">{project.prompt}</p>
+      <p className="text-gray-500 text-sm mb-8">
+        Due date: {formatDate(project.dueDate)}
+      </p>
 
       {/* Stats Bar */}
       <div className="bg-[#111827] border border-white/10 rounded-xl p-5 mb-8 grid grid-cols-3 gap-6">
@@ -125,8 +146,8 @@ function FreelancerExecution() {
         <div className="border-l border-white/10 pl-6">
           <p className="text-gray-400 text-sm mb-1">Earned / Total Value</p>
           <p className="text-2xl font-bold mb-2">
-            <span className="text-green-400">${earnedValue}</span>
-            <span className="text-gray-400 text-lg"> / ${totalValue}</span>
+            <span className="text-green-400">{formatMoney(earnedValue)}</span>
+            <span className="text-gray-400 text-lg"> / {formatMoney(totalValue)}</span>
           </p>
           <div className="w-full bg-white/10 rounded-full h-1.5 mb-1">
             <div
@@ -267,9 +288,9 @@ function FreelancerExecution() {
               <div className="flex flex-col items-end gap-2 flex-shrink-0">
                 <p className="text-base font-semibold">
                   <span className="text-green-400">
-                    ${paidFor(task.id)}
+                    {formatMoney(paidFor(task.id))}
                   </span>
-                  <span className="text-gray-400"> / ${task.price}</span>
+                  <span className="text-gray-400"> / {formatMoney(task.price)}</span>
                 </p>
                 <span
                   className={`flex items-center gap-1.5 text-xs px-3 py-1 rounded-full border ${statusStyle.bg} ${statusStyle.text} ${statusStyle.border}`}
@@ -318,6 +339,17 @@ function FreelancerExecution() {
           );
         })}
       </div>
+
+      <ProjectMessages projectId={id} otherName="Client" />
+
+      {project.projectStatus === "assigned" && (
+        <button
+          onClick={handleLeave}
+          className="mt-8 px-4 py-2 bg-white/10 hover:bg-red-600 rounded-lg text-sm font-medium transition-all"
+        >
+          Leave project
+        </button>
+      )}
     </div>
   );
 }

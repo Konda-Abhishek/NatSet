@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { API_URL } from "./api";
 import { handleError, handleSuccess } from "./Utils";
@@ -91,9 +91,6 @@ function Signup() {
                 className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400"
                 name="password"
               />
-              <a href="#" className="text-sm text-blue-400 hover:text-blue-300">
-                Forgot your password?
-              </a>
             </label>
             <label className="text-white">
               <p className="text-gray-500">I am a:</p>
@@ -112,24 +109,13 @@ function Signup() {
               type="submit"
               value="Sign Up"
             />
-
-            <div className="flex items-center gap-3">
-              <hr className="flex-1 border-gray-600" />
-              <span className="text-gray-500 text-sm">or</span>
-              <hr className="flex-1 border-gray-600" />
-            </div>
-            <input
-              className="w-full px-1 py-1 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400 hover:bg-amber-400"
-              type="submit"
-              value="Sign up with Google"
-            />
-            <input
-              className="w-full px-1 py-1 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400 hover:bg-amber-400"
-              type="submit"
-              value="Sign in with Facebook"
-            />
+            <p className="text-gray-500 text-sm">
+              Already have an account?{" "}
+              <Link to="/login" className="text-blue-400 hover:text-blue-300">
+                Sign in
+              </Link>
+            </p>
           </div>
-          <p className="text-white text-2xl pl-80">use your thing here</p>
         </div>
       </div>
     </form>

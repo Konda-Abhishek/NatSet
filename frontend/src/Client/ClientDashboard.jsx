@@ -1,19 +1,16 @@
-import React from 'react'
-import { useState } from 'react';
-
-
+import React from "react";
+import StatCards from "../components/StatCards";
 
 function ClientDashboard() {
-    const [loggedInUser] = useState(localStorage.getItem("loggedInUser"));
+  const loggedInUser = localStorage.getItem("loggedInUser");
   return (
-    <div >
-      
-        <h1 className="text-xl font-bold tracking-tight text-white font-montserrat md:text-3xl justify-center align-middle flex items-center h-screen">
-          Welcome {loggedInUser} to your dashboard
-        </h1>
-      
+    <div className="p-10">
+      <h1 className="text-xl font-bold tracking-tight text-white font-montserrat md:text-3xl mb-8">
+        Welcome {loggedInUser} to your dashboard
+      </h1>
+      <StatCards paidLabel="Paid out" showOpen />
     </div>
   );
 }
 
-export default ClientDashboard
+export default ClientDashboard;
