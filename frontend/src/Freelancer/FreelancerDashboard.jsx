@@ -1,7 +1,23 @@
+import { useEffect, useState } from "react";
 import { Folder, Sparkles } from "lucide-react";
 import {Link} from "react-router-dom"
+import { apiFetch } from "../api";
+
 export default function FreelancerDashboard() {
   const user = localStorage.getItem("loggedInUser") || "freelancer";
+  const [projects, setProjects] = useState([]);
+
+  useEffect(() => {
+    async function fetchProjects() {
+      try {
+        const mine = await apiFetch("/projects/mine");
+        setProjects(mine.filter((p) => p.projectStatus !== "completed"));
+      } catch (error) {
+        console.error("Failed to fetch projects:", error);
+      }
+    }
+    fetchProjects();
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#070B1A] text-white p-8">
@@ -39,7 +55,19 @@ export default function FreelancerDashboard() {
           </div>
         </div>
 
+        {projects.map((project) => (
+          <Link
+            key={project._id}
+            to={`/freelancer/execution/${project._id}`}
+            className="block mb-4 p-5 rounded-xl bg-[#131A2D] border border-purple-500/10 hover:border-purple-500/30 transition-all"
+          >
+            <h3 className="text-xl font-semibold">{project.title}</h3>
+            <p className="text-zinc-400 mt-1">{project.prompt}</p>
+          </Link>
+        ))}
+
         {/* Empty State */}
+        {projects.length === 0 && (
         <div className="flex flex-col items-center justify-center py-32 text-center">
           <div className="h-28 w-28 rounded-full bg-purple-600/10 border border-purple-500/20 flex items-center justify-center mb-8">
             <Folder size={40} className="text-purple-400" />
@@ -57,6 +85,7 @@ export default function FreelancerDashboard() {
             Browse Projects
           </Link>
         </div>
+        )}
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import ClientLayout from "./Client/ClientLayout";
 import ClientDashboard from "./Client/ClientDashboard";
 import OllamaNewTask from "./Client/OllamaNewTask";
 import ClientProject from "./Client/ClientProject";
+import ClientProjects from "./Client/ClientProjects";
 import FreelancerLayout from "./Freelancer/FreelancerLayout";
 import FreelancerDashboard from "./Freelancer/FreelancerDashboard";
 import ProtectedRoute from "./ProtectedRoute";
@@ -33,6 +34,7 @@ export default function App() {
         >
           <Route path="home" element={<ClientDashboard />} />
           <Route path="messages" element={<OllamaNewTask />} />
+          <Route path="projects" element={<ClientProjects />} />
           <Route path="projects/:id" element={<ClientProject />} />
         </Route>
 

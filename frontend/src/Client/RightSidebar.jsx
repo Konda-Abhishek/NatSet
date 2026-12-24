@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { apiFetch } from "../api";
 
 function RightSidebar() {
   const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     async function fetchProjects() {
@@ -11,11 +13,13 @@ function RightSidebar() {
         setProjects(await apiFetch("/projects"));
       } catch (error) {
         console.error("Failed to fetch projects:", error);
+      } finally {
+        setLoading(false);
       }
     }
 
     fetchProjects();
-  }, []);
+  }, [pathname]);
 
   return (
     <div className="w-64 h-screen bg-[#0B0B12] text-white flex flex-col border border-white/10 rounded-xl">
@@ -44,7 +48,9 @@ function RightSidebar() {
               </li>
             ))
           ) : (
-            <li className="px-4 text-gray-500 text-sm">Loading projects...</li>
+            <li className="px-4 text-gray-500 text-sm">
+              {loading ? "Loading projects..." : "No projects yet"}
+            </li>
           )}
         </ul>
       </nav>

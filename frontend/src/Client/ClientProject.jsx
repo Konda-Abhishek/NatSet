@@ -67,8 +67,14 @@ function ClientProject() {
     avatar: null,
   };
 
-  const startDate = project.startDate || "May 21, 2025";
-  const dueDate = project.dueDate || "Jun 15, 2025";
+  const startDate = project.createdAt
+    ? new Date(project.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "Not set";
+  const dueDate = project.dueDate || "Not set";
 
   const getStatusStyle = (status) => {
     if (status === "submitted")

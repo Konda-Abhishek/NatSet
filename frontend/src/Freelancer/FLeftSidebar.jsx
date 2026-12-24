@@ -34,14 +34,6 @@ function fLeftSidebar() {
           <hr className="border-t border-[#d7d7d7] m-4" />
           <li>
             <Link
-              to="/freelancer/settings"
-              className="block py-2 px-3 rounded hover:bg-gray-700"
-            >
-              Settings
-            </Link>
-          </li>
-          <li>
-            <Link
               to="/logout"
               className="block py-2 px-3 rounded hover:bg-gray-700"
             >
