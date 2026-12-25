@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Brand } from "./components/AppShell";
+import DeskScene from "./components/DeskScene";
 import { CountUp, Marquee, Reveal, RisingText, Typewriter } from "./components/motion";
 import { useInView } from "./components/motionHooks";
 import { LAPTOP, WORDMARK, gradientColor } from "./components/pixels";
@@ -298,26 +299,31 @@ export default function MyPage() {
 
       <main className="mx-auto max-w-6xl min-[72rem]:border-x">
         <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col">
-          <div className="my-auto px-5 py-14 sm:px-10">
-            <h1 className="text-5xl leading-[1.06] font-medium tracking-[-0.04em] sm:text-7xl">
-              <RisingText text="Redefining trust" />{" "}
-              <br />
-              <RisingText text="in" delay={140} />{" "}
-              <span className="whitespace-nowrap">
-                <Typewriter words={WORK} delay={700} />
-              </span>
-            </h1>
-            <p className="mt-6 max-w-xl animate-page text-lg text-dim [animation-delay:350ms] sm:text-xl">
-              Turn a goal and a budget into clear, priced tasks. A freelancer takes
-              the project, and you approve the work one task at a time.
-            </p>
-            <div className="mt-9 flex animate-page flex-wrap gap-3 [animation-delay:500ms]">
-              <Button to={role ? `/${role}/home` : "/signup"} arrow>
-                {role ? "Open dashboard" : "Get started"}
-              </Button>
-              <Button href="#how" target={undefined} rel={undefined} variant="secondary">
-                See how it works
-              </Button>
+          <div className="grid flex-1 items-center gap-x-6 px-5 sm:px-10 min-[72rem]:grid-cols-[1fr_26rem]">
+            <div className="py-14">
+              <h1 className="text-5xl leading-[1.06] font-medium tracking-[-0.04em] sm:text-7xl">
+                <RisingText text="Redefining trust" />{" "}
+                <br />
+                <RisingText text="in" delay={140} />{" "}
+                <span className="whitespace-nowrap">
+                  <Typewriter words={WORK} delay={700} />
+                </span>
+              </h1>
+              <p className="mt-6 max-w-xl animate-page text-lg text-dim [animation-delay:350ms] sm:text-xl">
+                Turn a goal and a budget into clear, priced tasks. A freelancer takes
+                the project, and you approve the work one task at a time.
+              </p>
+              <div className="mt-9 flex animate-page flex-wrap gap-3 [animation-delay:500ms]">
+                <Button to={role ? `/${role}/home` : "/signup"} arrow>
+                  {role ? "Open dashboard" : "Get started"}
+                </Button>
+                <Button href="#how" target={undefined} rel={undefined} variant="secondary">
+                  See how it works
+                </Button>
+              </div>
+            </div>
+            <div className="hidden self-end min-[72rem]:block">
+              <DeskScene />
             </div>
           </div>
           <BudgetBlocks />
