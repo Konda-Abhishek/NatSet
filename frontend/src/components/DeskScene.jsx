@@ -72,12 +72,11 @@ function Sprite({ art, x, y }) {
 }
 
 const STEP_MS = 1300;
-// Two cards on each side of the freelancer, clear of their head.
+// One card left of the freelancer and two on the right, clear of their head.
 const PLACES = [
-  "left-0 top-3",
+  "left-0 top-14",
   "right-0 top-0 [animation-delay:-1.4s]",
   "right-0 top-28 [animation-delay:-2.6s]",
-  "left-0 top-31 [animation-delay:-3.5s]",
 ];
 
 // Every task moves on a step in turn, rests when all are approved, then restarts.
