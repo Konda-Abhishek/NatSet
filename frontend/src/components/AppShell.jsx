@@ -50,7 +50,7 @@ export default function AppShell({ links }) {
               >
                 {label}
                 <span
-                  className={`absolute inset-x-0 bottom-0 h-0.5 origin-left bg-linear-to-r from-lilac to-violet transition-transform duration-300 ${isActive ? "scale-x-100" : "scale-x-0"}`}
+                  className={`absolute inset-x-0 bottom-0 h-0.5 origin-left bg-violet transition-transform duration-300 ${isActive ? "scale-x-100" : "scale-x-0"}`}
                 />
               </Link>
             );

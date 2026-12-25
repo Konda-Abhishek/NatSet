@@ -1,9 +1,7 @@
 import { Brand } from "./AppShell";
 import { RisingText } from "./motion";
-import { gradientColor } from "./pixels";
+import PixelBand from "./PixelBand";
 import { Button } from "./ui";
-
-const STACKS = [4, 7, 5, 9, 6];
 
 // The frame shared by the login and signup pages.
 export default function AuthLayout({ title, onSubmit, submitLabel, busy, footer, children }) {
@@ -21,23 +19,15 @@ export default function AuthLayout({ title, onSubmit, submitLabel, busy, footer,
             <p className="mt-6 text-dim">{footer}</p>
           </form>
         </div>
-        <div aria-hidden="true" className="hidden grid-cols-5 divide-x md:grid">
-          {STACKS.map((height, column) => (
-            <div key={column} className="flex flex-col-reverse">
-              {Array.from({ length: height }, (_, i) => (
-                <span
-                  key={i}
-                  className={`h-[8vh] animate-drop ${(i + column) % 2 ? "brightness-90" : ""}`}
-                  style={{
-                    animationDelay: `${column * 90 + i * 60}ms`,
-                    backgroundColor: gradientColor(
-                      (column + 1 - i / height) / STACKS.length,
-                    ),
-                  }}
-                />
-              ))}
-            </div>
-          ))}
+        <div className="relative hidden md:block">
+          {/* Anchored to the bottom, and cropped rather than stretched. */}
+          <PixelBand
+            columns={18}
+            rows={26}
+            solidFrom={18}
+            preserveAspectRatio="xMidYMax slice"
+            className="absolute inset-0 size-full"
+          />
         </div>
       </main>
     </div>

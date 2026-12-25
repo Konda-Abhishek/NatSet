@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Brand } from "./components/AppShell";
 import DeskScene from "./components/DeskScene";
+import PixelBand from "./components/PixelBand";
 import { CountUp, Marquee, Reveal, RisingText, Typewriter } from "./components/motion";
 import { useInView } from "./components/motionHooks";
-import { LAPTOP, WORDMARK, gradientColor } from "./components/pixels";
+import { LAPTOP, WORDMARK } from "./components/pixels";
 import { Button, Pixels, ProgressBlocks, StatusBadge } from "./components/ui";
 import { formatMoney, sumPrices } from "./format";
 
@@ -23,22 +24,6 @@ const EXAMPLE_TASKS = [
 ];
 const EXAMPLE_BUDGET = sumPrices(EXAMPLE_TASKS);
 
-const ROWS = 9;
-const COLUMNS = EXAMPLE_BUDGET / BLOCK_VALUE;
-
-// Scattered but always the same, so the picture never changes between visits.
-const scatter = (x, y) => {
-  const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-  return n - Math.floor(n);
-};
-
-// Solid at the bottom, breaking up into loose blocks towards the top.
-const BLOCK_COLUMNS = Array.from({ length: COLUMNS }, (_, x) =>
-  Array.from({ length: ROWS }, (_, y) => y).filter(
-    (y) => y >= 5 || scatter(x, y) < (y + 0.6) / 6,
-  ),
-);
-
 // One budget, split into tasks: each is as wide as its share of the money.
 function BudgetBlocks() {
   return (
@@ -49,31 +34,12 @@ function BudgetBlocks() {
         </span>
         <span className="font-medium tabular-nums">{formatMoney(EXAMPLE_BUDGET)} budget</span>
       </figcaption>
-      <svg
-        viewBox={`0 0 ${COLUMNS} ${ROWS}`}
-        shapeRendering="crispEdges"
-        aria-hidden="true"
+      <PixelBand
+        columns={EXAMPLE_BUDGET / BLOCK_VALUE}
+        rows={9}
+        solidFrom={5}
         className="mt-4 block w-full"
-      >
-        {BLOCK_COLUMNS.map((rows, x) => (
-          <g key={x} className="animate-rise" style={{ animationDelay: `${x * 14}ms` }}>
-            {rows.map((y) => (
-              <rect
-                key={y}
-                x={x}
-                y={y}
-                width="1.02"
-                height="1.02"
-                className={y < 4 ? "animate-flicker" : undefined}
-                style={y < 4 ? { animationDelay: `${1.5 + scatter(y, x) * 6}s` } : undefined}
-                fill={gradientColor(
-                  Math.min(1, Math.max(0, x / COLUMNS + (scatter(y, x) - 0.5) * 0.14)),
-                )}
-              />
-            ))}
-          </g>
-        ))}
-      </svg>
+      />
       <ul className="flex divide-x">
         {EXAMPLE_TASKS.map((task) => (
           <li
@@ -99,7 +65,7 @@ const POSTS = [
 
 function Card({ children }) {
   return (
-    <div className="w-full max-w-sm rounded-md bg-ink p-5 text-sm shadow-2xl shadow-black/30">
+    <div className="w-full max-w-sm bg-ink p-5 text-sm shadow-2xl shadow-black/30">
       {children}
     </div>
   );
@@ -122,8 +88,8 @@ function ApproveCard() {
       </div>
       <p className="mt-2 text-dim">All five pages are built and work on phones.</p>
       <div className="mt-5 flex gap-2">
-        <span className="rounded-md bg-paper px-3.5 py-2 font-medium text-ink">Approve</span>
-        <span className="rounded-md border px-3.5 py-2 font-medium">Send back</span>
+        <span className="bg-violet px-3.5 py-2 font-medium text-white">Approve</span>
+        <span className="border px-3.5 py-2 font-medium">Send back</span>
       </div>
     </Card>
   );
@@ -161,9 +127,9 @@ const STEPS = [
     visual: (
       <Card>
         <p className="text-dim">Your goal</p>
-        <p className="mt-1.5 rounded-md border px-3 py-2.5"><Typewriter words={[EXAMPLE_GOAL]} delay={400} /></p>
+        <p className="mt-1.5 border px-3 py-2.5"><Typewriter words={[EXAMPLE_GOAL]} delay={400} /></p>
         <p className="mt-4 text-dim">Budget</p>
-        <p className="mt-1.5 rounded-md border px-3 py-2.5 tabular-nums"><CountUp value={EXAMPLE_BUDGET} format={formatMoney} /></p>
+        <p className="mt-1.5 border px-3 py-2.5 tabular-nums"><CountUp value={EXAMPLE_BUDGET} format={formatMoney} /></p>
       </Card>
     ),
   },
@@ -195,8 +161,8 @@ const STEPS = [
     color: "bg-violet",
     visual: (
       <Card>
-        <p className="w-fit animate-pop rounded-md bg-panel [animation-delay:400ms] px-3.5 py-2.5">The menu is ready for you to check.</p>
-        <p className="mt-3 ml-auto w-fit animate-pop rounded-md bg-paper [animation-delay:1400ms] px-3.5 py-2.5 text-ink">Great, looking now.</p>
+        <p className="w-fit animate-pop bg-panel [animation-delay:400ms] px-3.5 py-2.5">The menu is ready for you to check.</p>
+        <p className="mt-3 ml-auto w-fit animate-pop bg-paper [animation-delay:1400ms] px-3.5 py-2.5 text-ink">Great, looking now.</p>
         <ProgressBlocks tasks={EXAMPLE_TASKS} className="mt-6 h-4 gap-1" />
       </Card>
     ),
@@ -231,7 +197,7 @@ function HowItWorks() {
   return (
     <section id="how" className="scroll-mt-14 border-t lg:grid lg:grid-cols-[14rem_1fr]">
       <nav aria-label="How it works" className="hidden border-r p-6 lg:block">
-        <ol className="sticky top-24 divide-y rounded-md border">
+        <ol className="sticky top-24 divide-y border">
           {STEPS.map((step) => (
             <li key={step.id}>
               <a

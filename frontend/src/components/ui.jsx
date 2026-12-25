@@ -35,7 +35,7 @@ export function Pixels({ art, className = "", falling = false }) {
 }
 
 const BUTTON_STYLES = {
-  primary: "bg-linear-to-r from-violet to-grape text-white hover:brightness-115",
+  primary: "bg-violet text-white hover:bg-grape",
   secondary: "border border-line text-paper hover:border-dim/60 hover:bg-panel",
   danger: "bg-alert text-white hover:brightness-90",
 };
@@ -51,7 +51,7 @@ export function Button({
   children,
   ...props
 }) {
-  const style = `group inline-flex items-center justify-center gap-3 rounded-md font-medium whitespace-nowrap transition duration-200 disabled:pointer-events-none disabled:opacity-40 ${
+  const style = `group inline-flex items-center justify-center gap-3 font-medium whitespace-nowrap transition duration-200 disabled:pointer-events-none disabled:opacity-40 ${
     small ? "px-3.5 py-2 text-sm" : "px-5 py-3 text-base"
   } ${BUTTON_STYLES[variant]} ${className}`;
   const content = (

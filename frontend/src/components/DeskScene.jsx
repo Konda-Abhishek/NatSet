@@ -88,7 +88,7 @@ const FILLED = { not_started: 0, in_progress: 3, submitted: 6, approved: METER_B
 function TaskCard({ task, status, place }) {
   return (
     <div
-      className={`absolute z-10 w-40 animate-float overflow-hidden rounded-md border bg-panel text-sm ${place}`}
+      className={`absolute z-10 w-40 animate-float overflow-hidden border bg-panel text-sm ${place}`}
     >
       <div className="px-3 pt-2.5 pb-3">
         <p className="font-medium whitespace-nowrap">{task.title}</p>

@@ -55,7 +55,7 @@ function ProjectMessages({ projectId, otherName }) {
                 className={`max-w-[85%] animate-page ${isMine ? "self-end" : "self-start"}`}
               >
                 <p
-                  className={`rounded-md px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] ${isMine ? "bg-paper text-ink" : "bg-panel"}`}
+                  className={`px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] ${isMine ? "bg-paper text-ink" : "bg-panel"}`}
                 >
                   {message.text}
                 </p>

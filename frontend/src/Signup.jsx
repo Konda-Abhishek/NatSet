@@ -63,7 +63,7 @@ function Signup() {
     >
       <fieldset>
         <legend className="label">I am a</legend>
-        <div className="grid grid-cols-2 divide-x overflow-hidden rounded-md border">
+        <div className="grid grid-cols-2 divide-x overflow-hidden border">
           {ROLES.map(([value, label, hint]) => (
             <label
               key={value}
