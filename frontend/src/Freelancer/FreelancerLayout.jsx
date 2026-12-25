@@ -1,19 +1,11 @@
-import { Outlet } from "react-router-dom";
-import FLeftSidebar from "./FLeftSidebar";
+import AppShell from "../components/AppShell";
 
+const LINKS = [
+  ["/freelancer/home", "Dashboard"],
+  ["/freelancer/projects", "Find work"],
+  ["/freelancer/mine", "My projects"],
+];
 
 export default function FreelancerLayout() {
-  return (
-    <>
-      <div className="grid grid-cols-[270px_1fr] min-h-screen w-full overflow-hidden bg-[#0B0B1A]">
-        <FLeftSidebar />
-
-        <main className="relative h-full overflow-y-auto">
-          <Outlet />
-        </main>
-
-        
-      </div>
-    </>
-  );
+  return <AppShell links={LINKS} />;
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { apiFetch } from "../api";
 import { formatMoney } from "../format";
 
@@ -16,28 +16,37 @@ function StatCards({ paidLabel, showOpen = false }) {
     fetchStats();
   }, []);
 
-  if (!stats) return null;
-
   const cards = [
-    ...(showOpen ? [["Waiting for a freelancer", stats.open]] : []),
-    ["In progress", stats.active],
-    ["Tasks awaiting review", stats.awaitingReview],
-    ["Completed", stats.completed],
-    [paidLabel, formatMoney(stats.paid)],
+    ...(showOpen ? [["Waiting for a freelancer", stats?.open]] : []),
+    ["In progress", stats?.active],
+    ["Tasks awaiting review", stats?.awaitingReview],
+    ["Completed", stats?.completed],
+    [paidLabel, stats && formatMoney(stats.paid)],
   ];
 
   return (
-    <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
-      {cards.map(([label, value]) => (
+    <StatGrid cells={cards.map(([label, value]) => [label, value ?? "–"])} />
+  );
+}
+
+export function StatGrid({ cells }) {
+  return (
+    <dl className="grid grid-cols-2 gap-px border-b bg-line lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+      {cells.map(([label, value, extra]) => (
         <div
           key={label}
-          className="bg-[#111827] border border-white/10 rounded-xl p-5"
+          className="flex min-w-0 flex-col gap-4 bg-ink px-5 py-6 last:odd:col-span-2 sm:px-6 sm:max-lg:odd:pl-10 lg:first:pl-10 lg:last:odd:col-span-1"
         >
-          <p className="text-gray-400 text-sm">{label}</p>
-          <p className="text-3xl font-bold mt-2 text-white">{value}</p>
+          <dt className="text-sm text-dim">{label}</dt>
+          <dd>
+            <span className="block text-2xl font-medium tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">
+              {value}
+            </span>
+            {extra && <div className="mt-2 text-sm text-dim">{extra}</div>}
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }
 

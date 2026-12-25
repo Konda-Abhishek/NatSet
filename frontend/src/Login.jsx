@@ -1,109 +1,70 @@
-import React from "react";
-import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { API_URL } from "./api";
-import { handleError, handleSuccess } from "./Utils";
-import { ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
-
+import AuthLayout from "./components/AuthLayout";
+import { handleError } from "./Utils";
 
 function Login() {
   const navigate = useNavigate();
-  const [loginInfo, setloginInfo] = useState({
-    email: "",
+  const { state } = useLocation();
+  const [busy, setBusy] = useState(false);
+  const [loginInfo, setLoginInfo] = useState({
+    email: state?.email || "",
     password: "",
   });
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    const copyloginInfo = { ...loginInfo };
-    copyloginInfo[name] = value;
-    setloginInfo(copyloginInfo);
-  };
+  const handleChange = (e) =>
+    setLoginInfo({ ...loginInfo, [e.target.name]: e.target.value });
 
-  const handlelogin = async (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    const { email, password } = loginInfo;
-
-    if (!email || !password) {
-      return handleError("Please fill all the fields"); 
+    if (!loginInfo.email || !loginInfo.password) {
+      return handleError("Please fill all the fields");
     }
 
+    setBusy(true);
     try {
-      const url = `${API_URL}/auth/login`;
-      const response = await fetch(url, {
+      const response = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(loginInfo),
       });
       const data = await response.json();
-      const { success, message, jwtToken, name } = data;
-      if (success) {
-        handleSuccess(message);
-        localStorage.setItem("token", jwtToken);
-        localStorage.setItem("loggedInUser", name);
-        localStorage.setItem("role", data.role);
-        localStorage.setItem("userId", data._id);
-        
-        setloginInfo({ email: "", password: "" });
-        setTimeout(() => {
-          if (data.role === "freelancer") {
-            navigate("/freelancer/home");
-          } else {
-            navigate("/client/home");
-          }
-        }, 1000);
-      } else {
-        handleError(message);
-      }
+      if (!data.success) return handleError(data.message);
+      localStorage.setItem("token", data.jwtToken);
+      localStorage.setItem("loggedInUser", data.name);
+      localStorage.setItem("role", data.role);
+      localStorage.setItem("userId", data._id);
+      navigate(`/${data.role}/home`);
     } catch {
-      handleError("login failed");
+      handleError("Couldn't reach NatSet. Please try again.");
+    } finally {
+      setBusy(false);
     }
   };
+
   return (
-    <form onSubmit={handlelogin}>
-      <ToastContainer />
-      <div className="min-h-screen [background:radial-gradient(ellipse_at_center,#1a2535_0%,#080d14_100%)]">
-        <div className="flex justify-start pl-70 items-center h-screen backdrop-blur-lg">
-          <div className="flex flex-col gap-5 p-8 border border-gray-600 rounded-lg [background:radial-gradient(ellipse_at_center,#0a1f38_0%,#050c15_100%)] backdrop-blur-2xl w-96">
-            <p className="text-white text-2xl">Sign In</p>
-            <label className="text-white">
-              <p className="text-gray-500">Email:</p>
-              <input
-                type="email"
-                name="email"
-                placeholder="Enter your email"
-                onChange={handleChange}
-                value={loginInfo.email}
-                className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400"
-              />
-            </label>
-            <label className="text-white">
-              <p className="text-gray-500">Password:</p>
-              <input
-                type="password"
-                placeholder="*****"
-                onChange={handleChange}
-                value={loginInfo.password}
-                className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400"
-                name="password"
-              />
-            </label>
-            <input
-              className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400 hover:bg-amber-400 cursor-alias"
-              type="submit"
-              value="Sign in"
-            />
-            <p className="text-gray-500 text-sm">
-              No account yet?{" "}
-              <Link to="/signup" className="text-blue-400 hover:text-blue-300">
-                Sign up
-              </Link>
-            </p>
-          </div>
-        </div>
-      </div>
-    </form>
+    <AuthLayout
+      title="Log in"
+      onSubmit={handleLogin}
+      submitLabel={busy ? "Logging in" : "Log in"}
+      busy={busy}
+      footer={
+        <>
+          No account yet?{" "}
+          <Link to="/signup" className="text-paper underline underline-offset-4 hover:text-lilac">Sign up</Link>
+        </>
+      }
+    >
+      <label className="block">
+        <span className="label">Email</span>
+        <input type="email" name="email" autoComplete="email" onChange={handleChange} value={loginInfo.email} className="field" />
+      </label>
+      <label className="block">
+        <span className="label">Password</span>
+        <input type="password" name="password" autoComplete="current-password" onChange={handleChange} value={loginInfo.password} className="field" />
+      </label>
+    </AuthLayout>
   );
 }
 

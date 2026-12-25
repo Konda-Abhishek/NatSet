@@ -16,8 +16,19 @@ export const formatDate = (value) =>
       })
     : "Not set";
 
-export const STATUS_LABELS = {
-  open: "📋 Open",
-  assigned: "🔧 In Progress",
-  completed: "✅ Completed",
+export const PROJECT_STATUS = {
+  open: { label: "Open", block: "bg-dim" },
+  assigned: { label: "In progress", block: "bg-violet" },
+  completed: { label: "Completed", block: "bg-leaf" },
 };
+
+export const TASK_STATUS = {
+  not_started: { label: "Not started", block: "bg-[#4a4a54]" },
+  in_progress: { label: "In progress", block: "bg-violet" },
+  submitted: { label: "Submitted", block: "bg-lilac" },
+  rejected: { label: "Changes needed", block: "bg-alert" },
+  approved: { label: "Approved", block: "bg-leaf" },
+};
+
+export const sumPrices = (tasks) =>
+  tasks.reduce((sum, task) => sum + (Number(task.price) || 0), 0);

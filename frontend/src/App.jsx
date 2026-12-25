@@ -1,4 +1,5 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
+import { ToastContainer } from "react-toastify";
 import Homepage from "./Homepage";
 import Signup from "./Signup";
 import Login from "./Login";
@@ -18,6 +19,7 @@ import FreelancerExecution from "./Freelancer/FreelancerExecution";
 export default function App() {
   return (
     <Router>
+      <ToastContainer />
       <Routes>
         <Route path="/" element={<Homepage />} />
         <Route path="/signup" element={<Signup />} />
@@ -33,7 +35,8 @@ export default function App() {
           }
         >
           <Route path="home" element={<ClientDashboard />} />
-          <Route path="messages" element={<OllamaNewTask />} />
+          <Route path="new" element={<OllamaNewTask />} />
+          <Route path="messages" element={<Navigate to="/client/new" replace />} />
           <Route path="projects" element={<ClientProjects />} />
           <Route path="projects/:id" element={<ClientProject />} />
         </Route>
@@ -52,6 +55,8 @@ export default function App() {
           <Route path="projects/:id" element={<FreelancerView />} />
           <Route path="execution/:id" element={<FreelancerExecution />} />
         </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
   );

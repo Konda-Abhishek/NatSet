@@ -1,125 +1,94 @@
-import React from "react";
-import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { API_URL } from "./api";
+import AuthLayout from "./components/AuthLayout";
 import { handleError, handleSuccess } from "./Utils";
-import { ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+
+const ROLES = [
+  ["client", "Client", "I have work to get done"],
+  ["freelancer", "Freelancer", "I'm looking for work"],
+];
 
 function Signup() {
   const navigate = useNavigate();
-  const [SignupInfo, setSignupInfo] = useState({
+  const [params] = useSearchParams();
+  const [busy, setBusy] = useState(false);
+  const [signupInfo, setSignupInfo] = useState({
     name: "",
     email: "",
     password: "",
-    role : "client"
+    role: params.get("role") === "freelancer" ? "freelancer" : "client",
   });
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    const copySignupInfo = { ...SignupInfo };
-    copySignupInfo[name] = value;
-    setSignupInfo(copySignupInfo);
-  };
+  const handleChange = (e) =>
+    setSignupInfo({ ...signupInfo, [e.target.name]: e.target.value });
 
   const handleSignup = async (e) => {
     e.preventDefault();
-    const { name, email, password,role } = SignupInfo;
-
-    if (!name || !email || !password || !role) {
-      return handleError("Please fill all the fields"); 
+    const { name, email, password } = signupInfo;
+    if (!name || !email || !password) {
+      return handleError("Please fill all the fields");
     }
 
+    setBusy(true);
     try {
-      const url = `${API_URL}/auth/signup`;
-      const response = await fetch(url, {
+      const response = await fetch(`${API_URL}/auth/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(SignupInfo),
+        body: JSON.stringify(signupInfo),
       });
-      const data = await response.json();
-      const { success, message } = data;
-      if (success) {
-        handleSuccess(message);
-        setSignupInfo({ name: "", email: "", password: "",role : "client" });
-        setTimeout(() => {
-          navigate("/login");
-        }, 1000);
-      } else {
-        handleError(message);
-      }
+      const { success, message } = await response.json();
+      if (!success) return handleError(message);
+      handleSuccess("Account created. Log in to continue.");
+      navigate("/login", { state: { email } });
     } catch {
-      handleError("Signup failed");
+      handleError("Couldn't reach NatSet. Please try again.");
+    } finally {
+      setBusy(false);
     }
   };
+
   return (
-    <form onSubmit={handleSignup}>
-      <ToastContainer />
-      <div className="min-h-screen [background:radial-gradient(ellipse_at_center,#1a2535_0%,#080d14_100%)]">
-        <div className="flex justify-start pl-70 items-center h-screen backdrop-blur-lg">
-          <div className="flex flex-col gap-5 p-8 border border-gray-600 rounded-lg [background:radial-gradient(ellipse_at_center,#0a1f38_0%,#050c15_100%)] backdrop-blur-2xl w-96">
-            <p className="text-white text-2xl">Sign Up</p>
-            <label className="text-white">
-              <p className="text-gray-500">Username:</p>
-              <input
-                type="text"
-                name="name"
-                placeholder="Enter your username"
-                onChange={handleChange}
-                value={SignupInfo.name}
-                className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400"
-              />
+    <AuthLayout
+      title="Sign up"
+      onSubmit={handleSignup}
+      submitLabel={busy ? "Creating account" : "Create account"}
+      busy={busy}
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/login" className="text-paper underline underline-offset-4 hover:text-lilac">Log in</Link>
+        </>
+      }
+    >
+      <fieldset>
+        <legend className="label">I am a</legend>
+        <div className="grid grid-cols-2 divide-x overflow-hidden rounded-md border">
+          {ROLES.map(([value, label, hint]) => (
+            <label
+              key={value}
+              className="cursor-pointer p-4 transition-colors hover:bg-panel has-checked:bg-paper has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-lilac"
+            >
+              <input type="radio" name="role" value={value} checked={signupInfo.role === value} onChange={handleChange} className="sr-only" />
+              <span className="block font-medium">{label}</span>
+              <span className="mt-1 block text-sm opacity-70">{hint}</span>
             </label>
-            <label className="text-white">
-              <p className="text-gray-500">Email:</p>
-              <input
-                type="email"
-                name="email"
-                placeholder="Enter your email"
-                onChange={handleChange}
-                value={SignupInfo.email}
-                className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400"
-              />
-            </label>
-            <label className="text-white">
-              <p className="text-gray-500">Password:</p>
-              <input
-                type="password"
-                placeholder="At least 8 characters"
-                minLength={8}
-                onChange={handleChange}
-                value={SignupInfo.password}
-                className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400"
-                name="password"
-              />
-            </label>
-            <label className="text-white">
-              <p className="text-gray-500">I am a:</p>
-              <select
-                name="role"
-                value={SignupInfo.role}
-                onChange={handleChange}
-                className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400"
-              >
-                <option value="client">Client</option>
-                <option value="freelancer">Freelancer</option>
-              </select>
-            </label>
-            <input
-              className="w-full px-3 py-2 rounded-md bg-gray-900 border border-gray-600 text-white focus:outline-none focus:border-gray-400 hover:bg-amber-400 cursor-alias"
-              type="submit"
-              value="Sign Up"
-            />
-            <p className="text-gray-500 text-sm">
-              Already have an account?{" "}
-              <Link to="/login" className="text-blue-400 hover:text-blue-300">
-                Sign in
-              </Link>
-            </p>
-          </div>
+          ))}
         </div>
-      </div>
-    </form>
+      </fieldset>
+      <label className="block">
+        <span className="label">Username</span>
+        <input type="text" name="name" autoComplete="username" onChange={handleChange} value={signupInfo.name} className="field" />
+      </label>
+      <label className="block">
+        <span className="label">Email</span>
+        <input type="email" name="email" autoComplete="email" onChange={handleChange} value={signupInfo.email} className="field" />
+      </label>
+      <label className="block">
+        <span className="label">Password</span>
+        <input type="password" name="password" autoComplete="new-password" minLength={8} placeholder="At least 8 characters" onChange={handleChange} value={signupInfo.password} className="field" />
+      </label>
+    </AuthLayout>
   );
 }
 

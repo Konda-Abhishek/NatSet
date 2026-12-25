@@ -1,68 +1,283 @@
-import ShapeGrid from "@/components/ShapeGrid";
-import {Link} from "react-router-dom";
-import React from "react";
-import Signup from "./Signup";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Brand } from "./components/AppShell";
+import { LAPTOP, WORDMARK, gradientColor } from "./components/pixels";
+import { Button, Pixels, ProgressBlocks, Reveal, StatusBadge } from "./components/ui";
+import { formatMoney, sumPrices } from "./format";
 
 const LEARN_MORE_URL =
   import.meta.env.VITE_LEARN_MORE_URL ||
   "https://github.com/Konda-Abhishek/NatSet";
 
-export default function MyPage() {
+const BLOCK_VALUE = 10;
+const EXAMPLE_GOAL = "Launch a website for my bakery";
+const EXAMPLE_TASKS = [
+  { id: 1, title: "Design the pages", price: 120, color: "bg-lilac", status: "approved" },
+  { id: 2, title: "Write the menu", price: 80, color: "bg-orchid", status: "approved" },
+  { id: 3, title: "Build the site", price: 160, color: "bg-violet", status: "submitted" },
+  { id: 4, title: "Add order form", price: 100, color: "bg-grape", status: "in_progress" },
+  { id: 5, title: "Put it online", price: 40, color: "bg-plum", status: "not_started" },
+];
+const EXAMPLE_BUDGET = sumPrices(EXAMPLE_TASKS);
+
+// A budget drawn as blocks: each stack is a task, each block is part of its price.
+function BudgetBlocks() {
   return (
-    <div className="absolute inset-0 -z-10 bg-[#060010] w-full h-full overflow-hidden">
-      <div className="absolute inset-0 -z-10">
-        <ShapeGrid
-          speed={0.5}
-          squareSize={40}
-          direction="diagonal"
-          borderColor="#3D2B6B"
-          hoverFillColor="#4a2f8f"
-          shape="square"
-          hoverTrailAmount={0}
-        />
+    <figure className="border-t">
+      <figcaption className="sr-only">
+        Example: {EXAMPLE_GOAL}, {formatMoney(EXAMPLE_BUDGET)}, split into five priced tasks.
+      </figcaption>
+      <div aria-hidden="true" className="grid grid-cols-5 divide-x">
+        {EXAMPLE_TASKS.map((task, column) => (
+          <div key={task.id} className="flex flex-col justify-end">
+            <div className="mx-auto grid grid-cols-2 pt-6">
+              {Array.from({ length: task.price / BLOCK_VALUE }, (_, i) => (
+                <span
+                  key={i}
+                  className={`size-5 animate-drop sm:size-7 ${(i + (i >> 1)) % 2 ? "brightness-90" : ""}`}
+                  style={{
+                    backgroundColor: gradientColor(
+                      (column + (i * BLOCK_VALUE) / task.price) / EXAMPLE_TASKS.length,
+                    ),
+                    animationDelay: `${column * 130 + (task.price / BLOCK_VALUE - i) * 45}ms`,
+                  }}
+                />
+              ))}
+            </div>
+            <div className="border-t px-2 py-4 text-center sm:px-5 sm:text-left">
+              <p className="font-medium tabular-nums">{formatMoney(task.price)}</p>
+              <p className="mt-0.5 hidden text-sm text-dim sm:block">{task.title}</p>
+            </div>
+          </div>
+        ))}
       </div>
+    </figure>
+  );
+}
 
-      <div className="justify-center">
-        <div className="text-xl font-bold tracking-tight text-white font-montserrat md:text-3xl">
-          Natset
+function Card({ children }) {
+  return (
+    <div className="w-full max-w-sm rounded-md bg-ink p-5 text-sm shadow-2xl shadow-black/30">
+      {children}
+    </div>
+  );
+}
+
+const STEPS = [
+  {
+    id: "describe",
+    name: "Describe",
+    title: "Say what you want and what you can spend",
+    text: "Write the goal in your own words and set a budget. You don't need a brief or a list of requirements.",
+    color: "bg-lilac",
+    visual: (
+      <Card>
+        <p className="text-dim">Your goal</p>
+        <p className="mt-1.5 rounded-md border px-3 py-2.5">{EXAMPLE_GOAL}</p>
+        <p className="mt-4 text-dim">Budget</p>
+        <p className="mt-1.5 rounded-md border px-3 py-2.5 tabular-nums">{formatMoney(EXAMPLE_BUDGET)}</p>
+      </Card>
+    ),
+  },
+  {
+    id: "plan",
+    name: "Plan",
+    title: "Get a plan with a price on every task",
+    text: "NatSet splits the goal into tasks that add up to your budget. Change any title, price or detail before you post it.",
+    color: "bg-orchid",
+    visual: (
+      <Card>
+        <ul className="divide-y">
+          {EXAMPLE_TASKS.map((task) => (
+            <li key={task.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+              <span className={`size-2.5 ${task.color}`} />
+              <span className="flex-1">{task.title}</span>
+              <span className="tabular-nums">{formatMoney(task.price)}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    ),
+  },
+  {
+    id: "work",
+    name: "Work",
+    title: "A freelancer takes the project",
+    text: "Freelancers see the scope and the price before they commit. Once one takes it, you talk and follow the work in the same place.",
+    color: "bg-violet",
+    visual: (
+      <Card>
+        <p className="w-fit rounded-md bg-panel px-3.5 py-2.5">The menu is ready for you to check.</p>
+        <p className="mt-3 ml-auto w-fit rounded-md bg-paper px-3.5 py-2.5 text-ink">Great, looking now.</p>
+        <ProgressBlocks tasks={EXAMPLE_TASKS} className="mt-6 h-4 gap-1" />
+      </Card>
+    ),
+  },
+  {
+    id: "approve",
+    name: "Approve",
+    title: "Approve each task as it's delivered",
+    text: "Approve the work and its payment is recorded. If something is off, send it back with a note and the freelancer picks it up again.",
+    color: "bg-grape",
+    visual: (
+      <Card>
+        <div className="flex items-start justify-between gap-4">
+          <p className="text-base font-medium">Build the site</p>
+          <StatusBadge status="submitted" />
         </div>
-        <div></div>
-      </div>
+        <p className="mt-2 text-dim">All five pages are built and work on phones.</p>
+        <div className="mt-5 flex gap-2">
+          <span className="rounded-md bg-paper px-3.5 py-2 font-medium text-ink">Approve</span>
+          <span className="rounded-md border px-3.5 py-2 font-medium">Send back</span>
+        </div>
+      </Card>
+    ),
+  },
+];
 
-      <div className="relative z-10 flex items-center justify-center h-full text-white pointer-events-none">
-        <div className="flex flex-col items-center gap-8 p-12 text-center pointer-events-auto">
-          <div className="flex flex-col gap-4">
-            <h1 className="text-5xl font-bold tracking-tight text-white font-montserrat md:text-7xl">
-              NatSet
+function HowItWorks() {
+  const [active, setActive] = useState(STEPS[0].id);
+  const listRef = useRef(null);
+
+  useEffect(() => {
+    // The step crossing the middle of the screen is the current one.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const current = entries.find((entry) => entry.isIntersecting);
+        if (current) setActive(current.target.id);
+      },
+      { rootMargin: "-50% 0px -50% 0px" },
+    );
+    [...listRef.current.children].forEach((step) => observer.observe(step));
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section id="how" className="scroll-mt-14 border-t lg:grid lg:grid-cols-[14rem_1fr]">
+      <nav aria-label="How it works" className="hidden border-r p-6 lg:block">
+        <ol className="sticky top-24 divide-y rounded-md border">
+          {STEPS.map((step) => (
+            <li key={step.id}>
+              <a
+                href={`#${step.id}`}
+                className={`flex items-center gap-3 px-4 py-3 font-medium transition-colors duration-300 hover:text-paper ${active === step.id ? "text-paper" : "text-dim"}`}
+              >
+                <span className={`size-2.5 transition-transform duration-300 ${step.color} ${active === step.id ? "scale-100" : "scale-0"}`} />
+                {step.name}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div ref={listRef} className="divide-y">
+        {STEPS.map((step) => (
+          <article key={step.id} id={step.id} className="scroll-mt-14 px-5 py-12 sm:px-10 sm:py-16">
+            <Reveal className="grid items-center gap-10 md:grid-cols-2">
+              <div>
+                <h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl">{step.title}</h2>
+                <p className="mt-4 max-w-md text-lg text-dim">{step.text}</p>
+              </div>
+              <div
+                className={`flex min-h-80 items-center justify-center bg-size-[48px_48px] p-6 ${step.color} bg-[conic-gradient(rgb(255_255_255/0.13)_25%,transparent_0_50%,rgb(255_255_255/0.13)_0_75%,transparent_0)]`}
+              >
+                {step.visual}
+              </div>
+            </Reveal>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Side({ title, text, children, ...button }) {
+  return (
+    <div className="flex flex-col items-start px-5 py-14 sm:px-10 sm:py-20">
+      <h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl">{title}</h2>
+      <p className="mt-4 mb-8 max-w-md text-lg text-dim">{text}</p>
+      <Button arrow className="mt-auto" {...button}>{children}</Button>
+    </div>
+  );
+}
+
+const NAV_CELL = "flex h-14 items-center px-4 text-[15px] font-medium transition-colors hover:bg-panel sm:px-5";
+
+export default function MyPage() {
+  const role = localStorage.getItem("token") && localStorage.getItem("role");
+
+  return (
+    <div>
+      <header className="sticky top-0 z-20 flex border-b bg-ink">
+        <Brand />
+        <a href="#how" className={`${NAV_CELL} hidden border-r sm:flex`}>How it works</a>
+        <a href={LEARN_MORE_URL} target="_blank" rel="noreferrer" className={`${NAV_CELL} hidden border-r sm:flex`}>
+          Source code
+        </a>
+        <nav aria-label="Account" className="ml-auto flex divide-x border-l">
+          {role ? (
+            <Link to={`/${role}/home`} className={NAV_CELL}>Dashboard</Link>
+          ) : (
+            <>
+              <Link to="/login" className={NAV_CELL}>Log in</Link>
+              <Link to="/signup" className={NAV_CELL}>Sign up</Link>
+            </>
+          )}
+        </nav>
+      </header>
+
+      <main className="mx-auto max-w-6xl min-[72rem]:border-x">
+        <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col">
+          <div className="my-auto animate-page px-5 py-14 sm:px-10">
+            <h1 className="max-w-4xl text-5xl leading-[1.02] font-medium tracking-[-0.04em] sm:text-7xl">
+              Redefining trust in freelancing
             </h1>
-            <h2 className="text-xl font-semibold text-white font-montserrat md:text-3xl">
-              Redefining Trust in Freelancing
-            </h2>
+            <p className="mt-6 max-w-xl text-lg text-dim sm:text-xl">
+              Turn a goal and a budget into clear, priced tasks. A freelancer takes
+              the project, and you approve the work one task at a time.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Button to={role ? `/${role}/home` : "/signup"} arrow>
+                {role ? "Open dashboard" : "Get started"}
+              </Button>
+              <Button href="#how" target={undefined} rel={undefined} variant="secondary">
+                See how it works
+              </Button>
+            </div>
           </div>
+          <BudgetBlocks />
+        </section>
 
-          <div className="flex justify-center gap-6">
-            <Link
-              to="/signup"
-              className="hover:bg-gray-300 px-6 py-2.5 text-sm font-semibold text-gray-900 transition-colors bg-white rounded-full font-montserrat md:text-base hover:bg-gray-100"
-            >
-              Get Started
-            </Link>
+        <HowItWorks />
 
-            <button
-              onClick={() =>
-                window.open(
-                  LEARN_MORE_URL,
-                  "_blank",
-                  "noopener,noreferrer",
-                )
-              }
-              className="px-6 py-2.5 text-sm font-semibold text-gray-300 transition-colors bg-transparent border border-gray-700 rounded-full font-montserrat md:text-base hover:bg-gray-800"
+        <Reveal>
+          <section className="grid divide-y border-t md:grid-cols-2 md:divide-x md:divide-y-0">
+            <Side
+              title="Have something to get done?"
+              text="Post a project with a plan and a price. You only approve work you're happy with."
+              to="/signup?role=client"
             >
-              Learn More
-            </button>
-          </div>
+              Sign up as a client
+            </Side>
+            <Side
+              title="Looking for work?"
+              text="Search open projects by value and due date, and know what each task is worth before you start."
+              to="/signup?role=freelancer"
+            >
+              Sign up as a freelancer
+            </Side>
+          </section>
+        </Reveal>
+      </main>
+
+      <footer className="overflow-hidden border-t">
+        <div className="mx-auto flex max-w-6xl items-end justify-between gap-6 px-5 pt-20 sm:px-10">
+          <Pixels art={WORDMARK} className="w-3/5 max-w-2xl text-paper" />
+          <Pixels art={LAPTOP} className="w-1/5 max-w-40" />
         </div>
-      </div>
+        {["bg-lilac", "bg-orchid", "bg-violet", "bg-grape", "bg-plum"].map((color) => (
+          <div key={color} className={`h-7 sm:h-10 ${color}`} />
+        ))}
+      </footer>
     </div>
   );
 }
