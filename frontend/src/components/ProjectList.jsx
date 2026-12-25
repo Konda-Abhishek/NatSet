@@ -7,8 +7,8 @@ import { Pixels, ProgressBlocks, StatusBadge } from "./ui";
 export default function ProjectList({ projects, linkTo }) {
   return (
     <ul className="divide-y border-b">
-      {projects.map((project) => (
-        <li key={project._id}>
+      {projects.map((project, i) => (
+        <li key={project._id} className="animate-page" style={{ animationDelay: `${Math.min(i, 8) * 70}ms` }}>
           <Link
             to={linkTo(project)}
             className="group grid gap-x-10 gap-y-5 px-5 py-7 transition-colors duration-200 hover:bg-panel sm:px-10 md:grid-cols-[1fr_15rem_auto] md:items-center"

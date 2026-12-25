@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Brand } from "./components/AppShell";
+import { CountUp, Marquee, Reveal, RisingText, Typewriter } from "./components/motion";
+import { useInView } from "./components/motionHooks";
 import { LAPTOP, WORDMARK, gradientColor } from "./components/pixels";
-import { Button, Pixels, ProgressBlocks, Reveal, StatusBadge } from "./components/ui";
+import { Button, Pixels, ProgressBlocks, StatusBadge } from "./components/ui";
 import { formatMoney, sumPrices } from "./format";
 
 const LEARN_MORE_URL =
@@ -61,6 +63,8 @@ function BudgetBlocks() {
                 y={y}
                 width="1.02"
                 height="1.02"
+                className={y < 4 ? "animate-flicker" : undefined}
+                style={y < 4 ? { animationDelay: `${1.5 + scatter(y, x) * 6}s` } : undefined}
                 fill={gradientColor(
                   Math.min(1, Math.max(0, x / COLUMNS + (scatter(y, x) - 0.5) * 0.14)),
                 )}
@@ -76,7 +80,7 @@ function BudgetBlocks() {
             className="min-w-0 px-1.5 py-4 sm:px-4"
             style={{ width: `${(task.price / EXAMPLE_BUDGET) * 100}%` }}
           >
-            <p className="font-medium tabular-nums max-sm:text-center max-sm:text-sm">{formatMoney(task.price)}</p>
+            <p className="font-medium tabular-nums max-sm:text-center max-sm:text-sm"><CountUp value={task.price} format={formatMoney} /></p>
             <p className="mt-0.5 text-sm text-dim max-sm:sr-only">{task.title}</p>
           </li>
         ))}
@@ -85,10 +89,63 @@ function BudgetBlocks() {
   );
 }
 
+// What the headline types out; the first is what screen readers hear.
+const WORK = ["freelancing", "web design", "app building", "copywriting"];
+const POSTS = [
+  "Websites", "Logos", "Product photos", "Mobile apps", "Blog posts", "Podcast editing",
+  "Translations", "Illustrations", "Online shops", "Video captions", "Data clean-up", "Pitch decks",
+];
+
 function Card({ children }) {
   return (
     <div className="w-full max-w-sm rounded-md bg-ink p-5 text-sm shadow-2xl shadow-black/30">
       {children}
+    </div>
+  );
+}
+
+const APPROVE_AFTER_MS = 2400;
+
+// Plays the approval: the task arrives as submitted, then turns approved.
+function ApproveCard() {
+  const [status, setStatus] = useState("submitted");
+  useEffect(() => {
+    const timer = setTimeout(() => setStatus("approved"), APPROVE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <Card>
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-base font-medium">Build the site</p>
+        <span key={status} className="animate-pop"><StatusBadge status={status} /></span>
+      </div>
+      <p className="mt-2 text-dim">All five pages are built and work on phones.</p>
+      <div className="mt-5 flex gap-2">
+        <span className="rounded-md bg-paper px-3.5 py-2 font-medium text-ink">Approve</span>
+        <span className="rounded-md border px-3.5 py-2 font-medium">Send back</span>
+      </div>
+    </Card>
+  );
+}
+
+// The example starts playing only once it can be seen.
+function StepVisual({ color, children }) {
+  const [ref, inView] = useInView(0.4);
+  return (
+    <div
+      ref={ref}
+      className={`flex min-h-80 items-center justify-center bg-size-[48px_48px] p-6 ${color} bg-[conic-gradient(rgb(255_255_255/0.13)_25%,transparent_0_50%,rgb(255_255_255/0.13)_0_75%,transparent_0)]`}
+    >
+      {inView && children}
+    </div>
+  );
+}
+
+function Wordmark() {
+  const [ref, inView] = useInView(0.5);
+  return (
+    <div ref={ref} className="aspect-[35/5] w-3/5 max-w-2xl">
+      {inView && <Pixels art={WORDMARK} falling className="w-full overflow-visible text-paper" />}
     </div>
   );
 }
@@ -103,9 +160,9 @@ const STEPS = [
     visual: (
       <Card>
         <p className="text-dim">Your goal</p>
-        <p className="mt-1.5 rounded-md border px-3 py-2.5">{EXAMPLE_GOAL}</p>
+        <p className="mt-1.5 rounded-md border px-3 py-2.5"><Typewriter words={[EXAMPLE_GOAL]} delay={400} /></p>
         <p className="mt-4 text-dim">Budget</p>
-        <p className="mt-1.5 rounded-md border px-3 py-2.5 tabular-nums">{formatMoney(EXAMPLE_BUDGET)}</p>
+        <p className="mt-1.5 rounded-md border px-3 py-2.5 tabular-nums"><CountUp value={EXAMPLE_BUDGET} format={formatMoney} /></p>
       </Card>
     ),
   },
@@ -118,8 +175,8 @@ const STEPS = [
     visual: (
       <Card>
         <ul className="divide-y">
-          {EXAMPLE_TASKS.map((task) => (
-            <li key={task.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+          {EXAMPLE_TASKS.map((task, i) => (
+            <li key={task.id} className="flex animate-page items-center gap-3 py-2.5 first:pt-0 last:pb-0" style={{ animationDelay: `${300 + i * 160}ms` }}>
               <span className={`size-2.5 ${task.color}`} />
               <span className="flex-1">{task.title}</span>
               <span className="tabular-nums">{formatMoney(task.price)}</span>
@@ -137,8 +194,8 @@ const STEPS = [
     color: "bg-violet",
     visual: (
       <Card>
-        <p className="w-fit rounded-md bg-panel px-3.5 py-2.5">The menu is ready for you to check.</p>
-        <p className="mt-3 ml-auto w-fit rounded-md bg-paper px-3.5 py-2.5 text-ink">Great, looking now.</p>
+        <p className="w-fit animate-pop rounded-md bg-panel [animation-delay:400ms] px-3.5 py-2.5">The menu is ready for you to check.</p>
+        <p className="mt-3 ml-auto w-fit animate-pop rounded-md bg-paper [animation-delay:1400ms] px-3.5 py-2.5 text-ink">Great, looking now.</p>
         <ProgressBlocks tasks={EXAMPLE_TASKS} className="mt-6 h-4 gap-1" />
       </Card>
     ),
@@ -149,19 +206,7 @@ const STEPS = [
     title: "Approve each task as it's delivered",
     text: "Approve the work and its payment is recorded. If something is off, send it back with a note and the freelancer picks it up again.",
     color: "bg-grape",
-    visual: (
-      <Card>
-        <div className="flex items-start justify-between gap-4">
-          <p className="text-base font-medium">Build the site</p>
-          <StatusBadge status="submitted" />
-        </div>
-        <p className="mt-2 text-dim">All five pages are built and work on phones.</p>
-        <div className="mt-5 flex gap-2">
-          <span className="rounded-md bg-paper px-3.5 py-2 font-medium text-ink">Approve</span>
-          <span className="rounded-md border px-3.5 py-2 font-medium">Send back</span>
-        </div>
-      </Card>
-    ),
+    visual: <ApproveCard />,
   },
 ];
 
@@ -204,14 +249,10 @@ function HowItWorks() {
           <article key={step.id} id={step.id} className="scroll-mt-14 px-5 py-12 sm:px-10 sm:py-16">
             <Reveal className="grid items-center gap-10 md:grid-cols-2">
               <div>
-                <h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl">{step.title}</h2>
+                <h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl"><RisingText text={step.title} /></h2>
                 <p className="mt-4 max-w-md text-lg text-dim">{step.text}</p>
               </div>
-              <div
-                className={`flex min-h-80 items-center justify-center bg-size-[48px_48px] p-6 ${step.color} bg-[conic-gradient(rgb(255_255_255/0.13)_25%,transparent_0_50%,rgb(255_255_255/0.13)_0_75%,transparent_0)]`}
-              >
-                {step.visual}
-              </div>
+              <StepVisual color={step.color}>{step.visual}</StepVisual>
             </Reveal>
           </article>
         ))}
@@ -223,7 +264,7 @@ function HowItWorks() {
 function Side({ title, text, children, ...button }) {
   return (
     <div className="flex flex-col items-start px-5 py-14 sm:px-10 sm:py-20">
-      <h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl">{title}</h2>
+      <h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl"><RisingText text={title} /></h2>
       <p className="mt-4 mb-8 max-w-md text-lg text-dim">{text}</p>
       <Button arrow className="mt-auto" {...button}>{children}</Button>
     </div>
@@ -257,15 +298,20 @@ export default function MyPage() {
 
       <main className="mx-auto max-w-6xl min-[72rem]:border-x">
         <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col">
-          <div className="my-auto animate-page px-5 py-14 sm:px-10">
-            <h1 className="max-w-4xl text-5xl leading-[1.02] font-medium tracking-[-0.04em] sm:text-7xl">
-              Redefining trust in freelancing
+          <div className="my-auto px-5 py-14 sm:px-10">
+            <h1 className="text-5xl leading-[1.06] font-medium tracking-[-0.04em] sm:text-7xl">
+              <RisingText text="Redefining trust" />{" "}
+              <br />
+              <RisingText text="in" delay={140} />{" "}
+              <span className="whitespace-nowrap">
+                <Typewriter words={WORK} delay={700} />
+              </span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg text-dim sm:text-xl">
+            <p className="mt-6 max-w-xl animate-page text-lg text-dim [animation-delay:350ms] sm:text-xl">
               Turn a goal and a budget into clear, priced tasks. A freelancer takes
               the project, and you approve the work one task at a time.
             </p>
-            <div className="mt-9 flex flex-wrap gap-3">
+            <div className="mt-9 flex animate-page flex-wrap gap-3 [animation-delay:500ms]">
               <Button to={role ? `/${role}/home` : "/signup"} arrow>
                 {role ? "Open dashboard" : "Get started"}
               </Button>
@@ -276,6 +322,17 @@ export default function MyPage() {
           </div>
           <BudgetBlocks />
         </section>
+
+        <div className="border-t py-4 text-lg text-dim">
+          <Marquee
+            items={POSTS.map((post, i) => (
+              <>
+                <span className="px-6">{post}</span>
+                <span className={`size-2.5 ${EXAMPLE_TASKS[i % EXAMPLE_TASKS.length].color}`} />
+              </>
+            ))}
+          />
+        </div>
 
         <HowItWorks />
 
@@ -301,7 +358,7 @@ export default function MyPage() {
 
       <footer className="overflow-hidden border-t">
         <div className="mx-auto flex max-w-6xl items-end justify-between gap-6 px-5 pt-20 sm:px-10">
-          <Pixels art={WORDMARK} className="w-3/5 max-w-2xl text-paper" />
+          <Wordmark />
           <Pixels art={LAPTOP} className="w-1/5 max-w-40" />
         </div>
         {["bg-lilac", "bg-orchid", "bg-violet", "bg-grape", "bg-plum"].map((color) => (

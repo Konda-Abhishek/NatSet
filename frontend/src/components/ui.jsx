@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PROJECT_STATUS, TASK_STATUS } from "../format";
+import { RisingText } from "./motion";
 import { ARROW, PIXEL_COLORS } from "./pixels";
 
-export function Pixels({ art, className = "" }) {
+// With `falling`, the squares drop in from left to right.
+export function Pixels({ art, className = "", falling = false }) {
   return (
     <svg
       viewBox={`0 0 ${art[0].length} ${art.length}`}
@@ -22,6 +24,8 @@ export function Pixels({ art, className = "" }) {
                 width="1.02"
                 height="1.02"
                 fill={PIXEL_COLORS[color]}
+                className={falling ? "animate-fall" : undefined}
+                style={falling ? { animationDelay: `${x * 30 + (art.length - y) * 60}ms` } : undefined}
               />
             ),
         ),
@@ -125,8 +129,8 @@ export function PageHeader({ title, children, action }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-6 border-b px-5 py-10 sm:px-10 sm:py-14">
       <div className="min-w-0 max-w-3xl">
-        <h1 className="page-title">{title}</h1>
-        {children && <div className="mt-4 text-lg text-dim">{children}</div>}
+        <h1 className="page-title"><RisingText key={title} text={title} /></h1>
+        {children && <div className="mt-4 animate-page text-lg text-dim [animation-delay:200ms]">{children}</div>}
       </div>
       {action}
     </header>
@@ -167,32 +171,5 @@ export function ErrorText({ children, className = "" }) {
     <p role="alert" className={`border-l-4 border-alert bg-alert/10 px-4 py-3 text-sm ${className}`}>
       {children}
     </p>
-  );
-}
-
-export function Reveal({ children, className = "", delay = 0 }) {
-  const ref = useRef(null);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        setShown(true);
-        observer.disconnect();
-      },
-      { threshold: 0.12 },
-    );
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div
-      ref={ref}
-      data-shown={shown}
-      className={`reveal ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
-      {children}
-    </div>
   );
 }

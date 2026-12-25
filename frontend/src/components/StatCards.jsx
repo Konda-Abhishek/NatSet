@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../api";
 import { formatMoney } from "../format";
+import { CountUp } from "./motion";
 
 function StatCards({ paidLabel, showOpen = false }) {
   const [stats, setStats] = useState(null);
@@ -21,11 +22,16 @@ function StatCards({ paidLabel, showOpen = false }) {
     ["In progress", stats?.active],
     ["Tasks awaiting review", stats?.awaitingReview],
     ["Completed", stats?.completed],
-    [paidLabel, stats && formatMoney(stats.paid)],
+    [paidLabel, stats?.paid, formatMoney],
   ];
 
   return (
-    <StatGrid cells={cards.map(([label, value]) => [label, value ?? "–"])} />
+    <StatGrid
+      cells={cards.map(([label, value, format]) => [
+        label,
+        value === undefined ? "–" : <CountUp value={value} format={format} />,
+      ])}
+    />
   );
 }
 

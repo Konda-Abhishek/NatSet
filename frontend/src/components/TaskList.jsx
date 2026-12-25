@@ -19,7 +19,7 @@ export default function TaskList({ tasks, showStatus = true, renderAction }) {
         const { text, link, note } = task.submission || {};
         const action = renderAction?.(task);
         return (
-          <li key={task.id} className="grid gap-x-8 gap-y-4 px-5 py-8 sm:grid-cols-[2.5rem_1fr_auto] sm:px-10">
+          <li key={task.id} style={{ animationDelay: `${Math.min(i, 8) * 70}ms` }} className="grid animate-page gap-x-8 gap-y-4 px-5 py-8 sm:grid-cols-[2.5rem_1fr_auto] sm:px-10">
             <span className="hidden text-xl text-dim tabular-nums sm:block">{i + 1}</span>
             <div className="min-w-0">
               <h3 className="text-xl font-medium tracking-tight [overflow-wrap:anywhere]">{task.title}</h3>
