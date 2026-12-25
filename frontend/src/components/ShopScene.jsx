@@ -78,9 +78,11 @@ const STREET = [
 ];
 
 const CAT = [
-  [15, 14, 4, 4, PAPER], [13, 12, 4, 3, PAPER], [13, 11, 1, 1, PAPER], [16, 11, 1, 1, PAPER], [19, 17, 2, 1, PAPER],
+  [12, 11, 1, 1, PAPER], [16, 11, 1, 1, PAPER], [12, 12, 5, 3, PAPER], [14, 14, 1, 1, ORCHID],
+  [13, 15, 5, 3, PAPER], [17, 16, 2, 2, PAPER], [19, 17, 2, 1, PAPER],
 ];
-const CAT_EYES = [[14, 13, 1, 1, INK], [16, 13, 1, 1, INK]];
+// Kept a block in from each side of the face, or they melt into the sky.
+const CAT_EYES = [[13, 13, 1, 1, INK], [15, 13, 1, 1, INK]];
 // The tail hangs over the edge and flicks between these two.
 const TAIL = [[20, 18, 1, 4, PAPER]];
 const TAIL_FLICK = [[20, 18, 1, 2, PAPER], [21, 20, 1, 1, PAPER], [22, 21, 1, 1, PAPER]];
