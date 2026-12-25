@@ -2,11 +2,12 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { API_URL } from "./api";
 import AuthLayout from "./components/AuthLayout";
-import { handleError } from "./Utils";
+import { readDraft } from "./draft";
 
 function Login() {
   const navigate = useNavigate();
   const { state } = useLocation();
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [loginInfo, setLoginInfo] = useState({
     email: state?.email || "",
@@ -19,9 +20,10 @@ function Login() {
   const handleLogin = async (e) => {
     e.preventDefault();
     if (!loginInfo.email || !loginInfo.password) {
-      return handleError("Please fill all the fields");
+      return setError("Enter your email and password.");
     }
 
+    setError("");
     setBusy(true);
     try {
       const response = await fetch(`${API_URL}/auth/login`, {
@@ -30,14 +32,14 @@ function Login() {
         body: JSON.stringify(loginInfo),
       });
       const data = await response.json();
-      if (!data.success) return handleError(data.message);
+      if (!data.success) return setError(data.message);
       localStorage.setItem("token", data.jwtToken);
       localStorage.setItem("loggedInUser", data.name);
       localStorage.setItem("role", data.role);
       localStorage.setItem("userId", data._id);
-      navigate(`/${data.role}/home`);
+      navigate(data.role === "client" && readDraft() ? "/client/new" : `/${data.role}/home`);
     } catch {
-      handleError("Couldn't reach NatSet. Please try again.");
+      setError("Couldn't reach NatSet. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -46,13 +48,14 @@ function Login() {
   return (
     <AuthLayout
       title="Log in"
+      error={error}
       onSubmit={handleLogin}
       submitLabel={busy ? "Logging in" : "Log in"}
       busy={busy}
       footer={
         <>
           No account yet?{" "}
-          <Link to="/signup" className="text-paper underline underline-offset-4 hover:text-lilac">Sign up</Link>
+          <Link to="/signup" className="text-ink link">Sign up</Link>
         </>
       }
     >

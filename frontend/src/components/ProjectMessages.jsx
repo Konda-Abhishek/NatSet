@@ -39,9 +39,9 @@ function ProjectMessages({ projectId, otherName }) {
   };
 
   return (
-    <section className="grid border-b md:grid-cols-[16rem_1fr]">
-      <div className="px-5 pt-8 sm:px-10 md:border-r md:pb-8">
-        <h2 className="text-2xl font-medium tracking-tight">Messages</h2>
+    <section className="grid border-b md:grid-cols-[14rem_1fr]">
+      <div className="px-5 pt-8 sm:px-10 md:pb-8">
+        <h2 className="section-title">Messages</h2>
         <p className="mt-2 text-sm text-dim [overflow-wrap:anywhere]">With {otherName}</p>
       </div>
       <div className="min-w-0 px-5 py-8 sm:px-10">
@@ -52,14 +52,14 @@ function ProjectMessages({ projectId, otherName }) {
             return (
               <div
                 key={message._id}
-                className={`max-w-[85%] animate-page ${isMine ? "self-end" : "self-start"}`}
+                className={`max-w-[85%] ${isMine ? "self-end" : "self-start"}`}
               >
                 <p
-                  className={`px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] ${isMine ? "bg-paper text-ink" : "bg-panel"}`}
+                  className={`px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere] ${isMine ? "bg-ink text-page" : "bg-panel"}`}
                 >
                   {message.text}
                 </p>
-                <p className={`mt-1 text-xs text-dim ${isMine ? "text-right" : ""}`}>
+                <p className={`mt-1 text-sm text-dim ${isMine ? "text-right" : ""}`}>
                   {isMine ? "You" : otherName},{" "}
                   {new Date(message.createdAt).toLocaleString(undefined, {
                     dateStyle: "medium",

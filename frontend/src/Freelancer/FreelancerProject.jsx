@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api";
-import { FOLDER, LAPTOP } from "../components/pixels";
 import ProjectList from "../components/ProjectList";
 import { Button, EmptyState, ErrorText, Loading, PageHeader } from "../components/ui";
 
@@ -70,7 +69,7 @@ function FreelancerProject({ mine = false }) {
       </PageHeader>
 
       {!mine && (
-        <div className="grid grid-cols-2 gap-3 border-b px-5 py-6 sm:px-10 md:grid-cols-[1fr_9rem_9rem_12rem]">
+        <div className="grid grid-cols-2 gap-3 border-b px-5 pb-6 sm:px-10 md:grid-cols-[1fr_9rem_9rem_12rem]">
           <input name="q" value={filters.q} onChange={changeFilter} placeholder="Search projects" aria-label="Search projects" className="field col-span-2 md:col-span-1" />
           <input name="min" type="number" min="0" value={filters.min} onChange={changeFilter} placeholder="Min value" aria-label="Minimum value" className="field" />
           <input name="max" type="number" min="0" value={filters.max} onChange={changeFilter} placeholder="Max value" aria-label="Maximum value" className="field" />
@@ -87,15 +86,13 @@ function FreelancerProject({ mine = false }) {
       {projects?.length === 0 &&
         (mine ? (
           <EmptyState
-            art={LAPTOP}
             title="Nothing taken yet"
-            action={<Button to="/freelancer/projects" arrow>Find work</Button>}
+            action={<Button to="/freelancer/projects">Find work</Button>}
           >
             Projects you take will show up here.
           </EmptyState>
         ) : (
           <EmptyState
-            art={FOLDER}
             title={isFiltered ? "No matching projects" : "No open projects"}
             action={
               isFiltered && (

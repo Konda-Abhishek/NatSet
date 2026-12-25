@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../api";
-import { formatDate, formatMoney, sumPrices } from "../format";
+import { formatDate, formatMoney, projectTotals } from "../format";
 import ProjectMessages from "../components/ProjectMessages";
 import { StatGrid } from "../components/StatCards";
 import TaskList from "../components/TaskList";
@@ -9,35 +9,21 @@ import {
   Button,
   ConfirmButton,
   ErrorText,
-  Loading,
   PageHeader,
+  Pending,
   ProgressBlocks,
   StatusBadge,
 } from "../components/ui";
+import { useFetched } from "../useFetched";
 
 function ClientProject() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [project, setProject] = useState(null);
-  const [freelancer, setFreelancer] = useState(null);
-  const [error, setError] = useState("");
+  const { data: project, setData: setProject, error, setError } = useFetched(`/projects/${id}`);
+  const { data: freelancer, setData: setFreelancer } = useFetched(
+    project?.freelancerId && `/auth/users/${project.freelancerId}`,
+  );
   const [notes, setNotes] = useState({});
-
-  useEffect(() => {
-    async function fetchProject() {
-      try {
-        const data = await apiFetch(`/projects/${id}`);
-        setProject(data);
-        if (data.freelancerId) {
-          setFreelancer(await apiFetch(`/auth/users/${data.freelancerId}`));
-        }
-      } catch (error) {
-        console.error("Failed to fetch project:", error);
-        setError(error.message);
-      }
-    }
-    fetchProject();
-  }, [id]);
 
   const reviewTask = async (taskId, status) => {
     setError("");
@@ -76,19 +62,10 @@ function ClientProject() {
     }
   };
 
-  if (!project) {
-    return error ? (
-      <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
-    ) : (
-      <Loading label="Loading project" />
-    );
-  }
+  if (!project) return <Pending error={error} label="Loading project" />;
 
   const { tasks, projectStatus } = project;
-  const approved = tasks.filter((t) => t.status === "approved").length;
-  const paid = project.payouts
-    .filter((p) => p.status === "paid")
-    .reduce((sum, p) => sum + p.amount, 0);
+  const { approved, paid, value } = projectTotals(project);
   const freelancerName = freelancer?.name || "Freelancer";
 
   return (
@@ -97,28 +74,28 @@ function ClientProject() {
         title={project.title}
         action={<StatusBadge status={projectStatus} kind="project" />}
       >
-        <p className="[overflow-wrap:anywhere]">{project.prompt}</p>
+        {project.prompt}
       </PageHeader>
-      <ProgressBlocks tasks={tasks} className="h-3 gap-px" />
+      <ProgressBlocks tasks={tasks} className="mx-5 h-5 gap-1 sm:mx-10" />
       <StatGrid
         cells={[
           ["Approved", `${approved} of ${tasks.length}`, "tasks"],
-          ["Paid", formatMoney(paid), `of ${formatMoney(sumPrices(tasks))}`],
+          ["Paid", formatMoney(paid), `of ${formatMoney(value)}`],
           [
             "Freelancer",
             freelancer?.name || (project.freelancerId ? "–" : "None yet"),
             freelancer &&
               (freelancer.rating
-                ? `Rated ${freelancer.rating} of 5 (${freelancer.ratingCount})`
-                : "No ratings yet"),
+                ? `rated ${freelancer.rating} of 5 (${freelancer.ratingCount})`
+                : "(no ratings yet)"),
           ],
-          ["Due", formatDate(project.dueDate), `Posted ${formatDate(project.createdAt)}`],
+          ["Due", formatDate(project.dueDate), `(posted ${formatDate(project.createdAt)})`],
         ]}
       />
 
       {projectStatus === "completed" && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b px-5 py-6 sm:px-10">
-          <p className="font-medium">Rate {freelancerName}</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 pt-8 sm:px-10">
+          <p className="font-bold">Rate {freelancerName}</p>
           <div className="flex gap-1.5">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
@@ -127,7 +104,7 @@ function ClientProject() {
                 onClick={() => handleRate(star)}
                 aria-label={`${star} out of 5`}
                 aria-pressed={star === project.rating}
-                className={`size-9 font-medium transition-colors ${star <= (project.rating || 0) ? "bg-lilac text-ink" : "bg-panel text-dim hover:bg-lilac hover:text-ink"}`}
+                className={`size-9 font-bold transition-colors ${star <= (project.rating || 0) ? "bg-violet text-white" : "bg-panel hover:bg-lilac"}`}
               >
                 {star}
               </button>

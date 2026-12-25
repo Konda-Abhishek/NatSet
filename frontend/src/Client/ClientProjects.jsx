@@ -1,40 +1,21 @@
-import { useState, useEffect } from "react";
-import { apiFetch } from "../api";
-import { FOLDER } from "../components/pixels";
 import ProjectList from "../components/ProjectList";
-import { Button, EmptyState, ErrorText, Loading, PageHeader } from "../components/ui";
+import { Button, EmptyState, PageHeader, Pending } from "../components/ui";
+import { useFetched } from "../useFetched";
 
 function ClientProjects() {
-  const [projects, setProjects] = useState(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    async function fetchProjects() {
-      try {
-        setProjects(await apiFetch("/projects"));
-      } catch (error) {
-        console.error("Failed to fetch projects:", error);
-        setError(error.message);
-      }
-    }
-    fetchProjects();
-  }, []);
+  const { data: projects, error } = useFetched("/projects");
 
   return (
     <>
       <PageHeader
         title="Projects"
-        action={projects?.length > 0 && <Button to="/client/new" arrow>New project</Button>}
-      >
-        Everything you've posted.
-      </PageHeader>
-      <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
-      {!projects && !error && <Loading label="Loading projects" />}
+        action={projects?.length > 0 && <Button to="/client/new">New project</Button>}
+      />
+      {!projects && <Pending error={error} label="Loading projects" />}
       {projects?.length === 0 && (
         <EmptyState
-          art={FOLDER}
           title="No projects yet"
-          action={<Button to="/client/new" arrow>Create one</Button>}
+          action={<Button to="/client/new">Create one</Button>}
         >
           Describe a goal and a budget, and NatSet will turn it into a plan.
         </EmptyState>

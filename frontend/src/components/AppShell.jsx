@@ -5,18 +5,12 @@ import { Pixels } from "./ui";
 
 export function Brand() {
   return (
-    <Link
-      to="/"
-      className="flex h-14 items-center gap-3 border-r px-5 text-xl font-medium tracking-tight transition-colors hover:bg-panel"
-    >
+    <Link to="/" className="display flex items-center gap-2.5 text-2xl">
       <Pixels art={LOGO} className="h-5" />
       NatSet
     </Link>
   );
 }
-
-const CELL =
-  "relative flex h-12 flex-1 items-center justify-center px-4 text-[15px] font-medium whitespace-nowrap transition-colors hover:bg-panel sm:h-14 sm:flex-none sm:border-r sm:px-5";
 
 // The frame around every signed-in page.
 export default function AppShell({ links }) {
@@ -32,44 +26,33 @@ export default function AppShell({ links }) {
 
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 flex flex-wrap border-b bg-ink">
-        <Brand />
-        <nav
-          aria-label="Main"
-          className="order-last flex w-full divide-x border-t sm:order-none sm:w-auto sm:divide-x-0 sm:border-t-0"
-        >
-          {links.map(([to, label]) => {
-            const isActive =
-              pathname.startsWith(to) || (isWorking && to === "/freelancer/mine");
-            return (
-              <Link
-                key={to}
-                to={to}
-                aria-current={isActive ? "page" : undefined}
-                className={`${CELL} ${isActive ? "text-paper" : "text-dim"}`}
-              >
-                {label}
-                <span
-                  className={`absolute inset-x-0 bottom-0 h-0.5 origin-left bg-violet transition-transform duration-300 ${isActive ? "scale-x-100" : "scale-x-0"}`}
-                />
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="ml-auto flex h-14 items-center">
-          <span className="hidden max-w-40 truncate px-5 text-[15px] text-dim lg:block">{user}</span>
-          <Link
-            to="/logout"
-            className="flex h-full items-center border-l px-5 text-[15px] font-medium transition-colors hover:bg-panel"
-          >
-            Log out
-          </Link>
+      <header className="sticky top-0 z-20 bg-lilac">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-9 px-5 sm:px-10">
+          <div className="flex h-14 items-center"><Brand /></div>
+          <nav aria-label="Main" className="order-last flex w-full gap-6 sm:order-none sm:w-auto">
+            {links.map(([to, label]) => {
+              const isActive =
+                pathname.startsWith(to) || (isWorking && to === "/freelancer/mine");
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex h-11 items-center border-b-4 pt-1 font-semibold whitespace-nowrap transition-colors sm:h-14 ${isActive ? "border-ink" : "border-transparent hover:border-ink/30"}`}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="ml-auto flex items-center gap-5">
+            <span className="hidden max-w-40 truncate lg:block">{user}</span>
+            <Link to="/logout" className="font-semibold decoration-2 underline-offset-4 hover:underline">Log out</Link>
+          </div>
         </div>
       </header>
-      <main className="mx-auto min-h-[calc(100dvh-3.5rem)] max-w-6xl min-[72rem]:border-x">
-        <div key={pathname} className="animate-page">
-          <Outlet />
-        </div>
+      <main key={pathname} className="mx-auto max-w-6xl animate-page pb-16">
+        <Outlet />
       </main>
     </div>
   );

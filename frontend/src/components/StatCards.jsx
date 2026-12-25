@@ -1,54 +1,33 @@
-import { useState, useEffect } from "react";
-import { apiFetch } from "../api";
 import { formatMoney } from "../format";
-import { CountUp } from "./motion";
+import { useFetched } from "../useFetched";
 
 function StatCards({ paidLabel, showOpen = false }) {
-  const [stats, setStats] = useState(null);
-
-  useEffect(() => {
-    async function fetchStats() {
-      try {
-        setStats(await apiFetch("/projects/stats"));
-      } catch (error) {
-        console.error("Failed to fetch stats:", error);
-      }
-    }
-    fetchStats();
-  }, []);
-
-  const cards = [
-    ...(showOpen ? [["Waiting for a freelancer", stats?.open]] : []),
-    ["In progress", stats?.active],
-    ["Tasks awaiting review", stats?.awaitingReview],
-    ["Completed", stats?.completed],
-    [paidLabel, stats?.paid, formatMoney],
-  ];
+  const { data: stats } = useFetched("/projects/stats");
+  const count = (value) => value ?? "–";
 
   return (
     <StatGrid
-      cells={cards.map(([label, value, format]) => [
-        label,
-        value === undefined ? "–" : <CountUp value={value} format={format} />,
-      ])}
+      cells={[
+        ["Tasks awaiting review", count(stats?.awaitingReview)],
+        ["In progress", count(stats?.active)],
+        ...(showOpen ? [["Waiting for a freelancer", count(stats?.open)]] : []),
+        ["Completed", count(stats?.completed)],
+        [paidLabel, stats ? formatMoney(stats.paid) : "–"],
+      ]}
     />
   );
 }
 
+// A line of facts, read left to right.
 export function StatGrid({ cells }) {
   return (
-    <dl className="grid grid-cols-2 gap-px border-b bg-line lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+    <dl className="mx-5 flex flex-wrap gap-x-12 gap-y-5 border-y border-ink py-5 sm:mx-10">
       {cells.map(([label, value, extra]) => (
-        <div
-          key={label}
-          className="flex min-w-0 flex-col gap-4 bg-ink px-5 py-6 last:odd:col-span-2 sm:px-6 sm:max-lg:odd:pl-10 lg:first:pl-10 lg:last:odd:col-span-1"
-        >
+        <div key={label} className="min-w-0">
           <dt className="text-sm text-dim">{label}</dt>
-          <dd>
-            <span className="block text-2xl font-medium tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">
-              {value}
-            </span>
-            {extra && <div className="mt-2 text-sm text-dim">{extra}</div>}
+          <dd className="mt-0.5 text-lg font-semibold tabular-nums [overflow-wrap:anywhere]">
+            {value}
+            {extra && <span className="font-normal text-dim"> {extra}</span>}
           </dd>
         </div>
       ))}

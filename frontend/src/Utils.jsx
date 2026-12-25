@@ -8,5 +8,3 @@ const OPTIONS = {
 };
 
 export const handleSuccess = (message) => toast.success(message, OPTIONS);
-
-export const handleError = (message) => toast.error(message, OPTIONS);

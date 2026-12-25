@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PROJECT_STATUS, TASK_STATUS } from "../format";
-import { RisingText } from "./motion";
-import { ARROW, PIXEL_COLORS } from "./pixels";
+import { PIXEL_COLORS } from "./pixels";
 
-// With `falling`, the squares drop in from left to right.
-export function Pixels({ art, className = "", falling = false }) {
+export function Pixels({ art, className = "" }) {
   return (
     <svg
       viewBox={`0 0 ${art[0].length} ${art.length}`}
@@ -17,16 +15,7 @@ export function Pixels({ art, className = "", falling = false }) {
         [...row].map(
           (color, x) =>
             color !== "." && (
-              <rect
-                key={`${x}-${y}`}
-                x={x}
-                y={y}
-                width="1.02"
-                height="1.02"
-                fill={PIXEL_COLORS[color]}
-                className={falling ? "animate-fall" : undefined}
-                style={falling ? { animationDelay: `${x * 30 + (art.length - y) * 60}ms` } : undefined}
-              />
+              <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill={PIXEL_COLORS[color]} />
             ),
         ),
       )}
@@ -36,7 +25,8 @@ export function Pixels({ art, className = "", falling = false }) {
 
 const BUTTON_STYLES = {
   primary: "bg-violet text-white hover:bg-grape",
-  secondary: "border border-line text-paper hover:border-dim/60 hover:bg-panel",
+  secondary: "border border-ink text-ink hover:bg-ink hover:text-page",
+  light: "bg-page text-ink hover:bg-lilac",
   danger: "bg-alert text-white hover:brightness-90",
 };
 
@@ -46,33 +36,21 @@ export function Button({
   href,
   variant = "primary",
   small = false,
-  arrow = false,
   className = "",
   children,
   ...props
 }) {
-  const style = `group inline-flex items-center justify-center gap-3 font-medium whitespace-nowrap transition duration-200 disabled:pointer-events-none disabled:opacity-40 ${
+  const style = `inline-flex items-center justify-center font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-40 ${
     small ? "px-3.5 py-2 text-sm" : "px-5 py-3 text-base"
   } ${BUTTON_STYLES[variant]} ${className}`;
-  const content = (
-    <>
-      {children}
-      {arrow && (
-        <Pixels
-          art={ARROW}
-          className="h-2.5 transition-transform duration-200 group-hover:translate-x-1"
-        />
-      )}
-    </>
-  );
-  if (to) return <Link to={to} className={style} {...props}>{content}</Link>;
+  if (to) return <Link to={to} className={style} {...props}>{children}</Link>;
   if (href)
     return (
       <a href={href} target="_blank" rel="noreferrer" className={style} {...props}>
-        {content}
+        {children}
       </a>
     );
-  return <button type="button" className={style} {...props}>{content}</button>;
+  return <button type="button" className={style} {...props}>{children}</button>;
 }
 
 // Asks once more, in place, before doing something that cannot be undone.
@@ -98,7 +76,7 @@ export function ConfirmButton({ label, question, confirmLabel, onConfirm }) {
 export function StatusBadge({ status, kind = "task" }) {
   const { label, block } = (kind === "task" ? TASK_STATUS : PROJECT_STATUS)[status];
   return (
-    <span className="inline-flex items-center gap-2 text-sm whitespace-nowrap text-paper">
+    <span className="inline-flex items-center gap-2 text-sm whitespace-nowrap text-ink">
       <span className={`size-2.5 ${block}`} />
       {label}
     </span>
@@ -127,23 +105,22 @@ export function ProgressBlocks({ tasks, className = "h-3 gap-1" }) {
 
 export function PageHeader({ title, children, action }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-6 border-b px-5 py-10 sm:px-10 sm:py-14">
+    <header className="flex flex-wrap items-end justify-between gap-6 px-5 pt-12 pb-8 sm:px-10 sm:pt-16">
       <div className="min-w-0 max-w-3xl">
-        <h1 className="page-title"><RisingText key={title} text={title} /></h1>
-        {children && <div className="mt-4 animate-page text-lg text-dim [animation-delay:200ms]">{children}</div>}
+        <h1 className="page-title">{title}</h1>
+        {children && <div className="mt-4 text-lg text-dim [overflow-wrap:anywhere]">{children}</div>}
       </div>
       {action}
     </header>
   );
 }
 
-export function EmptyState({ art, title, children, action }) {
+export function EmptyState({ title, children, action }) {
   return (
-    <div className="flex flex-col items-center px-5 py-20 text-center sm:py-28">
-      <Pixels art={art} className="h-20" />
-      <h2 className="mt-8 text-2xl font-medium tracking-tight">{title}</h2>
+    <div className="m-5 bg-panel p-8 sm:m-10 sm:p-12">
+      <h2 className="section-title">{title}</h2>
       <p className="mt-2 max-w-md text-dim">{children}</p>
-      {action && <div className="mt-7">{action}</div>}
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }
@@ -168,8 +145,17 @@ export function Loading({ label = "Loading" }) {
 export function ErrorText({ children, className = "" }) {
   if (!children) return null;
   return (
-    <p role="alert" className={`border-l-4 border-alert bg-alert/10 px-4 py-3 text-sm ${className}`}>
+    <p role="alert" className={`border border-alert bg-alert/8 px-4 py-3 ${className}`}>
       {children}
     </p>
+  );
+}
+
+// What a page shows until its data is here: why it failed, or that it's coming.
+export function Pending({ error, label }) {
+  return error ? (
+    <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
+  ) : (
+    <Loading label={label} />
   );
 }
