@@ -299,7 +299,7 @@ export default function MyPage() {
 
       <main className="mx-auto max-w-6xl min-[72rem]:border-x">
         <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col">
-          <div className="grid flex-1 items-center gap-x-6 px-5 sm:px-10 min-[72rem]:grid-cols-[1fr_26rem]">
+          <div className="grid flex-1 items-center gap-x-6 px-5 sm:px-10 min-[72rem]:grid-cols-[1fr_28rem]">
             <div className="py-14">
               <h1 className="text-5xl leading-[1.06] font-medium tracking-[-0.04em] sm:text-7xl">
                 <RisingText text="Redefining trust" />{" "}
@@ -323,7 +323,7 @@ export default function MyPage() {
               </div>
             </div>
             <div className="hidden self-end min-[72rem]:block">
-              <DeskScene />
+              <DeskScene tasks={EXAMPLE_TASKS} />
             </div>
           </div>
           <BudgetBlocks />

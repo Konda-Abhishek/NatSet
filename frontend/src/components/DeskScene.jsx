@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
+import { TASK_STATUS, formatMoney } from "../format";
 import { prefersStill } from "./motionHooks";
 import { LOGO, PIXEL_COLORS } from "./pixels";
-import { StatusBadge } from "./ui";
 
 const HAIR = [
   "...rrrrrrr..",
@@ -72,17 +72,46 @@ function Sprite({ art, x, y }) {
 }
 
 const STEP_MS = 1300;
-const TAGS = [
-  ["Design the pages", "left-0 top-6"],
-  ["Write the menu", "right-0 top-0 [animation-delay:-1.4s]"],
-  ["Build the site", "right-2 top-28 [animation-delay:-2.6s]"],
+// Two cards on each side of the freelancer, clear of their head.
+const PLACES = [
+  "left-0 top-3",
+  "right-0 top-0 [animation-delay:-1.4s]",
+  "right-0 top-28 [animation-delay:-2.6s]",
+  "left-0 top-31 [animation-delay:-3.5s]",
 ];
 
-// Every tag moves on a step in turn, rests when all are approved, then restarts.
+// Every task moves on a step in turn, rests when all are approved, then restarts.
 const PATH = ["not_started", "in_progress", "submitted", "approved"];
-const LAST_STEP = TAGS.length + PATH.length;
+const LAST_STEP = PLACES.length + PATH.length;
+const METER_BLOCKS = 8;
+const FILLED = { not_started: 0, in_progress: 3, submitted: 6, approved: METER_BLOCKS };
 
-export default function DeskScene() {
+function TaskCard({ task, status, place }) {
+  return (
+    <div
+      className={`absolute z-10 w-40 animate-float overflow-hidden rounded-md border bg-panel text-sm ${place}`}
+    >
+      <div className="px-3 pt-2.5 pb-3">
+        <p className="font-medium whitespace-nowrap">{task.title}</p>
+        <p className="mt-1 flex justify-between text-dim">
+          {TASK_STATUS[status].label}
+          <span className="text-paper tabular-nums">{formatMoney(task.price)}</span>
+        </p>
+      </div>
+      <div className="flex gap-px">
+        {Array.from({ length: METER_BLOCKS }, (_, i) => (
+          <span
+            key={i}
+            className={`h-3 flex-1 transition-colors duration-150 ${i < FILLED[status] ? TASK_STATUS[status].block : "bg-line"}`}
+            style={{ transitionDelay: `${i * 60}ms` }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function DeskScene({ tasks }) {
   const [step, setStep] = useState(() => (prefersStill() ? LAST_STEP : 1));
 
   useEffect(() => {
@@ -95,17 +124,16 @@ export default function DeskScene() {
   }, []);
 
   return (
-    <div aria-hidden="true" className="relative w-full animate-page pt-24 [animation-delay:400ms]">
-      {TAGS.map(([title, place], i) => (
-        <div
-          key={title}
-          className={`absolute z-10 animate-float rounded-md border bg-panel px-3.5 py-2.5 text-sm ${place}`}
-        >
-          <p className="mb-1 font-medium">{title}</p>
-          <StatusBadge status={PATH[Math.min(PATH.length - 1, Math.max(0, step - i))]} />
-        </div>
+    <div aria-hidden="true" className="relative w-full animate-page pt-28 [animation-delay:400ms]">
+      {PLACES.map((place, i) => (
+        <TaskCard
+          key={place}
+          task={tasks[i]}
+          status={PATH[Math.min(PATH.length - 1, Math.max(0, step - i))]}
+          place={place}
+        />
       ))}
-      <svg viewBox="0 0 44 31" shapeRendering="crispEdges" className="block w-full">
+      <svg viewBox="0 0 44 31" shapeRendering="crispEdges" className="mx-auto block w-[88%]">
         <g className="animate-nod">
           <Sprite art={FACE} x={16} y={5} />
           <Sprite art={HAIR} x={16} y={1} />
