@@ -28,9 +28,7 @@ function ClientDashboard() {
       <PageHeader
         title={`Hello, ${localStorage.getItem("loggedInUser") || "there"}`}
         action={<Button to="/client/new" arrow>New project</Button>}
-      >
-        Here's where your projects stand.
-      </PageHeader>
+      />
       <StatCards paidLabel="Paid out" showOpen />
       <div className="flex items-baseline justify-between gap-4 border-b px-5 py-6 sm:px-10">
         <h2 className="text-2xl font-medium tracking-tight">Recent projects</h2>

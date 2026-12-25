@@ -1,82 +1,17 @@
 import { useEffect, useState } from "react";
 import { TASK_STATUS, formatMoney } from "../format";
 import { prefersStill } from "./motionHooks";
-import { LOGO, PIXEL_COLORS } from "./pixels";
-
-const HAIR = [
-  "...rrrrrrr..",
-  ".rrrrrrrrrr.",
-  "rrrrrrrrrrrr",
-  "rrrrrrrrrrrr",
-  "rrryyrryyyrr",
-  "rryyyyyyyyyr",
-  "r..........r",
-];
-const FACE = [
-  "..yyyyyyyy..",
-  ".yyyyyyyyyy.",
-  ".yyyyyyyyyy.",
-  ".yyyyyyyyyy.",
-  ".yyyykkyyyy.",
-  "..yyyyyyyy..",
-  "....oooo....",
-];
-const EYES = ["k....k", "k....k"];
-const HOODIE = [
-  "......eeeeeeee......",
-  "...eeeeerrrreeeee...",
-  "..eeeeeeeeeeeeeeee..",
-  ".eeeeeeeeeeeeeeeeee.",
-  ".eeeeeeeeeeeeeeeeee.",
-  "eeeeeeeeeeeeeeeeeeee",
-  "eeeeeeeeeeeeeeeeeeee",
-  "eeeeeeeeeeeeeeeeeeee",
-  "eeeeeeeeeeeeeeeeeeee",
-  "eeeeeeeeeeeeeeeeeeee",
-];
-const LAPTOP_BACK = [
-  ".pppppppppppppp.",
-  ...Array(8).fill("pppppppppppppppp"),
-];
-const PLANT = [
-  "...g....",
-  ".g.gg.g.",
-  ".gg.ggg.",
-  "..gggg..",
-  "gg.gg.gg",
-  ".gggggg.",
-  "...gg...",
-  ".oooooo.",
-  ".oooooo.",
-  "..oooo..",
-  "..oooo..",
-];
-const MUG = ["ooooo..", "ooooooo", "ooooo.o", "ooooooo", "ooooo.."];
-
-function Sprite({ art, x, y }) {
-  return art.flatMap((row, dy) =>
-    [...row].map(
-      (color, dx) =>
-        color !== "." && (
-          <rect
-            key={`${dx}-${dy}`}
-            x={x + dx}
-            y={y + dy}
-            width="1.02"
-            height="1.02"
-            fill={PIXEL_COLORS[color]}
-          />
-        ),
-    ),
-  );
-}
+import { EYES, FACE, HAIR, HOODIE, LAPTOP_BACK, MUG, PLANT } from "./deskArt";
+import { LOGO } from "./pixels";
+import Sprite from "./Sprite";
 
 const STEP_MS = 1300;
 // One card left of the freelancer and two on the right, clear of their head.
+// Phones have room for two, side by side above it.
 const PLACES = [
-  "left-0 top-14",
-  "right-0 top-0 [animation-delay:-1.4s]",
-  "right-0 top-28 [animation-delay:-2.6s]",
+  "left-0 top-4 sm:top-14",
+  "right-0 top-0",
+  "right-0 top-28 max-sm:hidden",
 ];
 
 // Every task moves on a step in turn, rests when all are approved, then restarts.
@@ -88,7 +23,7 @@ const FILLED = { not_started: 0, in_progress: 3, submitted: 6, approved: METER_B
 function TaskCard({ task, status, place }) {
   return (
     <div
-      className={`absolute z-10 w-40 animate-float overflow-hidden border bg-panel text-sm ${place}`}
+      className={`absolute z-10 w-[47%] sm:w-40 overflow-hidden border bg-panel text-sm ${place}`}
     >
       <div className="px-3 pt-2.5 pb-3">
         <p className="font-medium whitespace-nowrap">{task.title}</p>
@@ -123,7 +58,7 @@ export default function DeskScene({ tasks }) {
   }, []);
 
   return (
-    <div aria-hidden="true" className="relative w-full animate-page pt-28 [animation-delay:400ms]">
+    <div aria-hidden="true" className="relative mx-auto w-full max-w-md pt-26 sm:pt-28">
       {PLACES.map((place, i) => (
         <TaskCard
           key={place}

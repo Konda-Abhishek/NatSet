@@ -111,7 +111,7 @@ export default function OllamaNewTask() {
       {loading && <Loading label="Splitting your budget into tasks. This can take a minute." />}
 
       {plan && (
-        <section ref={planRef} className="scroll-mt-28 animate-page sm:scroll-mt-14">
+        <section ref={planRef} className="scroll-mt-28 sm:scroll-mt-14">
           <div className="border-b px-5 py-10 sm:px-10">
             <label>
               <span className="label">Project title</span>

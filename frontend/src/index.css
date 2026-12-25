@@ -17,47 +17,62 @@
   --color-alert: #e0383e;
   --color-leaf: #6fcf8b;
 
-  --animate-page: page-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-rise: column-rise 500ms steps(9) both;
-  --animate-word: word-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-lit: lit 450ms ease-out both;
   --animate-fall: pixel-fall 420ms steps(6) both;
-  --animate-pop: pop-in 380ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-  --animate-flicker: flicker 5s steps(1) infinite;
-  --animate-marquee: marquee 38s linear infinite;
-  --animate-float: float 4.5s ease-in-out infinite;
+  --animate-drop: drop 450ms steps(8) both;
+  --animate-wave: wave 5s steps(1) infinite;
+  --animate-twinkle: twinkle 5s steps(1) infinite;
+  --animate-lights: lights 14s steps(1) infinite;
+  --animate-smoke: smoke 3.6s steps(9) infinite;
+  --animate-sign: sign 7s steps(1) infinite;
+  --animate-baker: baker 12s steps(15) infinite alternate;
+  --animate-tail: tail 1.6s steps(1) infinite;
+  --animate-shooting: shooting 9s steps(90) infinite;
   --animate-nod: nod 2.6s steps(1) infinite;
   --animate-eyes: eyes 4.2s steps(1) infinite;
   --animate-steam: steam 1.6s steps(4) infinite;
-  --animate-blink: block-blink 900ms steps(2) infinite;
 }
 
-@keyframes page-in {
-  from { opacity: 0; transform: translateY(14px); }
-}
-/* Distance is in blocks, the units of the drawing it moves. */
-@keyframes column-rise {
-  from { transform: translateY(9px); }
-}
-@keyframes word-rise {
-  from { opacity: 0; transform: translateY(105%); }
+/* Everything moves in whole blocks. Distances are in the units of the drawing. */
+@keyframes lit {
+  from { color: var(--color-dim); }
 }
 @keyframes pixel-fall {
   from { opacity: 0; transform: translateY(-6px); }
 }
-@keyframes pop-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.94); }
+@keyframes drop {
+  from { transform: translateY(-8px); opacity: 0; }
+  13% { opacity: 1; }
 }
-@keyframes flicker {
-  70%, 82% { opacity: 0; }
-  76%, 88% { opacity: 1; }
+@keyframes wave {
+  2% { transform: translateY(-1px); }
+  8% { transform: none; }
 }
-@keyframes marquee {
-  to { transform: translateX(-50%); }
+@keyframes twinkle {
+  60% { opacity: 0.25; }
+  72% { opacity: 1; }
 }
-@keyframes float {
-  50% { transform: translateY(-8px); }
+@keyframes lights {
+  45% { opacity: 0; }
+  80% { opacity: 1; }
 }
-/* These three move by whole blocks inside the desk drawing. */
+@keyframes smoke {
+  from { opacity: 0.7; transform: none; }
+  to { opacity: 0; transform: translate(3px, -9px); }
+}
+@keyframes sign {
+  4% { opacity: 0.25; }
+  7% { opacity: 1; }
+}
+@keyframes baker {
+  to { transform: translateX(15px); }
+}
+@keyframes tail {
+  50% { opacity: 0; }
+}
+@keyframes shooting {
+  12%, to { transform: translate(72px, 14px); }
+}
 @keyframes nod {
   50% { transform: translateY(0.5px); }
 }
@@ -68,9 +83,6 @@
 @keyframes steam {
   from { opacity: 0.8; }
   to { opacity: 0; transform: translateY(-3px); }
-}
-@keyframes block-blink {
-  50% { opacity: 0.2; }
 }
 
 @layer base {
@@ -89,14 +101,6 @@
   .label { @apply mb-1.5 block text-sm text-dim; }
   .page-title { @apply text-4xl font-medium tracking-[-0.03em] [overflow-wrap:anywhere] sm:text-5xl; }
 }
-
-/* Sections slide into place as they are scrolled to. */
-.reveal {
-  opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 600ms ease-out, transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.reveal[data-shown="true"] { opacity: 1; transform: none; }
 
 :root {
   --toastify-font-family: "Geist Variable", sans-serif;

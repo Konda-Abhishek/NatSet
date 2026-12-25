@@ -27,9 +27,7 @@ export default function FreelancerDashboard() {
       <PageHeader
         title={`Hello, ${localStorage.getItem("loggedInUser") || "there"}`}
         action={projects?.length > 0 && <Button to="/freelancer/projects" arrow>Find work</Button>}
-      >
-        Here's what you're working on.
-      </PageHeader>
+      />
       <StatCards paidLabel="Earned" />
       <h2 className="border-b px-5 py-6 text-2xl font-medium tracking-tight sm:px-10">Current projects</h2>
       <ErrorText className="m-5 sm:m-10">{error}</ErrorText>

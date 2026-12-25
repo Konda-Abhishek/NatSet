@@ -12,6 +12,12 @@ export const PIXEL_COLORS = {
   c: "currentColor",
 };
 
+// Scattered but always the same, so a picture never changes between visits.
+export const scatter = (x, y) => {
+  const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  return n - Math.floor(n);
+};
+
 // A colour on the purple gradient, from 0 (lightest) to 1 (darkest). It passes
 // through violet, since mixing the two ends directly looks grey.
 export const gradientColor = (position) => {

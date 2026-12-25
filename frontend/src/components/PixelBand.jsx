@@ -1,31 +1,28 @@
-import { gradientColor } from "./pixels";
+import { gradientColor, scatter } from "./pixels";
 
-// Scattered but always the same, so the picture never changes between visits.
-const scatter = (x, y) => {
-  const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-  return n - Math.floor(n);
-};
+const WAVE_SECONDS = 5;
 
 // Purple blocks, light to dark from left to right: solid from row `solidFrom`
-// down, breaking up into loose, flickering blocks towards the top.
-export default function PixelBand({ columns, rows, solidFrom, className = "", ...props }) {
+// down, breaking up into loose blocks towards the top. The loose blocks drop
+// into place, then a wave runs along the columns every few seconds.
+export default function PixelBand({ columns, rows, solidFrom, className = "" }) {
   return (
     <svg
       viewBox={`0 0 ${columns} ${rows}`}
       shapeRendering="crispEdges"
       aria-hidden="true"
       className={className}
-      {...props}
     >
       {Array.from({ length: columns }, (_, x) => (
         <g
           key={x}
-          className="animate-rise"
-          style={{ animationDelay: `${(x / columns) * 700}ms` }}
+          className="animate-wave"
+          style={{ animationDelay: `${1.4 + (x / columns) * WAVE_SECONDS * 0.4}s` }}
         >
-          {Array.from({ length: rows }, (_, y) => {
-            if (y < solidFrom && scatter(x, y) >= (y + 0.6) / (solidFrom + 1)) return null;
-            const isLoose = y < solidFrom - 1;
+          {/* One row more than shows, so the wave never leaves a gap below. */}
+          {Array.from({ length: rows + 1 }, (_, y) => {
+            const isLoose = y < solidFrom;
+            if (isLoose && scatter(x, y) >= (y + 0.6) / (solidFrom + 1)) return null;
             return (
               <rect
                 key={y}
@@ -33,8 +30,8 @@ export default function PixelBand({ columns, rows, solidFrom, className = "", ..
                 y={y}
                 width="1.02"
                 height="1.02"
-                className={isLoose ? "animate-flicker" : undefined}
-                style={isLoose ? { animationDelay: `${1.5 + scatter(y, x) * 6}s` } : undefined}
+                className={isLoose ? "animate-drop" : undefined}
+                style={isLoose ? { animationDelay: `${scatter(y, x) * 500 + (solidFrom - y) * 70}ms` } : undefined}
                 fill={gradientColor(
                   Math.min(1, Math.max(0, x / columns + (scatter(y, x) - 0.5) * 0.14)),
                 )}

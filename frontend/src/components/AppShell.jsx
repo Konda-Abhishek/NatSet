@@ -67,9 +67,7 @@ export default function AppShell({ links }) {
         </div>
       </header>
       <main className="mx-auto min-h-[calc(100dvh-3.5rem)] max-w-6xl min-[72rem]:border-x">
-        <div key={pathname} className="animate-page">
-          <Outlet />
-        </div>
+        <Outlet key={pathname} />
       </main>
     </div>
   );

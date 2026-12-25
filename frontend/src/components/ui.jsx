@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PROJECT_STATUS, TASK_STATUS } from "../format";
-import { RisingText } from "./motion";
+import { LitText } from "./MovingText";
 import { ARROW, PIXEL_COLORS } from "./pixels";
 
 // With `falling`, the squares drop in from left to right.
@@ -85,7 +85,7 @@ export function ConfirmButton({ label, question, confirmLabel, onConfirm }) {
       </Button>
     );
   return (
-    <div className="flex animate-page flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <p className="text-sm text-dim">{question}</p>
       <Button variant="danger" small onClick={onConfirm}>{confirmLabel}</Button>
       <Button variant="secondary" small autoFocus onClick={() => setAsking(false)}>
@@ -129,8 +129,8 @@ export function PageHeader({ title, children, action }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-6 border-b px-5 py-10 sm:px-10 sm:py-14">
       <div className="min-w-0 max-w-3xl">
-        <h1 className="page-title"><RisingText key={title} text={title} /></h1>
-        {children && <div className="mt-4 animate-page text-lg text-dim [animation-delay:200ms]">{children}</div>}
+        <h1 className="page-title"><LitText key={title} text={title} /></h1>
+        {children && <div className="mt-4 text-lg text-dim">{children}</div>}
       </div>
       {action}
     </header>
@@ -149,26 +149,13 @@ export function EmptyState({ art, title, children, action }) {
 }
 
 export function Loading({ label = "Loading" }) {
-  return (
-    <div role="status" className="flex items-center gap-4 px-5 py-14 text-dim sm:px-10">
-      <span className="flex gap-1">
-        {["bg-lilac", "bg-orchid", "bg-violet", "bg-grape"].map((color, i) => (
-          <span
-            key={color}
-            className={`size-3 animate-blink ${color}`}
-            style={{ animationDelay: `${i * 150}ms` }}
-          />
-        ))}
-      </span>
-      {label}
-    </div>
-  );
+  return <p role="status" className="px-5 py-14 text-dim sm:px-10">{label}…</p>;
 }
 
 export function ErrorText({ children, className = "" }) {
   if (!children) return null;
   return (
-    <p role="alert" className={`border-l-4 border-alert bg-alert/10 px-4 py-3 text-sm ${className}`}>
+    <p role="alert" className={`border border-alert bg-alert/10 px-4 py-3 text-sm ${className}`}>
       {children}
     </p>
   );
