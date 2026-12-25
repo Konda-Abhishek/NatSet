@@ -14,43 +14,73 @@ const EXAMPLE_GOAL = "Launch a website for my bakery";
 const EXAMPLE_TASKS = [
   { id: 1, title: "Design the pages", price: 120, color: "bg-lilac", status: "approved" },
   { id: 2, title: "Write the menu", price: 80, color: "bg-orchid", status: "approved" },
-  { id: 3, title: "Build the site", price: 160, color: "bg-violet", status: "submitted" },
-  { id: 4, title: "Add order form", price: 100, color: "bg-grape", status: "in_progress" },
-  { id: 5, title: "Put it online", price: 40, color: "bg-plum", status: "not_started" },
+  { id: 3, title: "Build the site", price: 150, color: "bg-violet", status: "submitted" },
+  { id: 4, title: "Add order form", price: 90, color: "bg-grape", status: "in_progress" },
+  { id: 5, title: "Put it online", price: 60, color: "bg-plum", status: "not_started" },
 ];
 const EXAMPLE_BUDGET = sumPrices(EXAMPLE_TASKS);
 
-// A budget drawn as blocks: each stack is a task, each block is part of its price.
+const ROWS = 9;
+const COLUMNS = EXAMPLE_BUDGET / BLOCK_VALUE;
+
+// Scattered but always the same, so the picture never changes between visits.
+const scatter = (x, y) => {
+  const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  return n - Math.floor(n);
+};
+
+// Solid at the bottom, breaking up into loose blocks towards the top.
+const BLOCK_COLUMNS = Array.from({ length: COLUMNS }, (_, x) =>
+  Array.from({ length: ROWS }, (_, y) => y).filter(
+    (y) => y >= 5 || scatter(x, y) < (y + 0.6) / 6,
+  ),
+);
+
+// One budget, split into tasks: each is as wide as its share of the money.
 function BudgetBlocks() {
   return (
-    <figure className="border-t">
-      <figcaption className="sr-only">
-        Example: {EXAMPLE_GOAL}, {formatMoney(EXAMPLE_BUDGET)}, split into five priced tasks.
+    <figure className="animate-page border-t">
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 pt-6 sm:px-10">
+        <span className="text-dim">
+          Example: <span className="text-paper">{EXAMPLE_GOAL}</span>
+        </span>
+        <span className="font-medium tabular-nums">{formatMoney(EXAMPLE_BUDGET)} budget</span>
       </figcaption>
-      <div aria-hidden="true" className="grid grid-cols-5 divide-x">
-        {EXAMPLE_TASKS.map((task, column) => (
-          <div key={task.id} className="flex flex-col justify-end">
-            <div className="mx-auto grid grid-cols-2 pt-6">
-              {Array.from({ length: task.price / BLOCK_VALUE }, (_, i) => (
-                <span
-                  key={i}
-                  className={`size-5 animate-drop sm:size-7 ${(i + (i >> 1)) % 2 ? "brightness-90" : ""}`}
-                  style={{
-                    backgroundColor: gradientColor(
-                      (column + (i * BLOCK_VALUE) / task.price) / EXAMPLE_TASKS.length,
-                    ),
-                    animationDelay: `${column * 130 + (task.price / BLOCK_VALUE - i) * 45}ms`,
-                  }}
-                />
-              ))}
-            </div>
-            <div className="border-t px-2 py-4 text-center sm:px-5 sm:text-left">
-              <p className="font-medium tabular-nums">{formatMoney(task.price)}</p>
-              <p className="mt-0.5 hidden text-sm text-dim sm:block">{task.title}</p>
-            </div>
-          </div>
+      <svg
+        viewBox={`0 0 ${COLUMNS} ${ROWS}`}
+        shapeRendering="crispEdges"
+        aria-hidden="true"
+        className="mt-4 block w-full"
+      >
+        {BLOCK_COLUMNS.map((rows, x) => (
+          <g key={x} className="animate-rise" style={{ animationDelay: `${x * 14}ms` }}>
+            {rows.map((y) => (
+              <rect
+                key={y}
+                x={x}
+                y={y}
+                width="1.02"
+                height="1.02"
+                fill={gradientColor(
+                  Math.min(1, Math.max(0, x / COLUMNS + (scatter(y, x) - 0.5) * 0.14)),
+                )}
+              />
+            ))}
+          </g>
         ))}
-      </div>
+      </svg>
+      <ul className="flex divide-x">
+        {EXAMPLE_TASKS.map((task) => (
+          <li
+            key={task.id}
+            className="min-w-0 px-1.5 py-4 sm:px-4"
+            style={{ width: `${(task.price / EXAMPLE_BUDGET) * 100}%` }}
+          >
+            <p className="font-medium tabular-nums max-sm:text-center max-sm:text-sm">{formatMoney(task.price)}</p>
+            <p className="mt-0.5 text-sm text-dim max-sm:sr-only">{task.title}</p>
+          </li>
+        ))}
+      </ul>
     </figure>
   );
 }
