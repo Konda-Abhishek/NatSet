@@ -1,34 +1,39 @@
 import { Link } from "react-router-dom";
 import { formatDate, formatMoney, sumPrices } from "../format";
-import { ProgressBlocks, StatusBadge } from "./ui";
+import { ARROW } from "./pixels";
+import { Pixels, ProgressBlocks, StatusBadge } from "./ui";
 
 // Rows of projects; `linkTo` turns a project into the page it opens.
 export default function ProjectList({ projects, linkTo }) {
   return (
-    <ul className="divide-y">
-      {projects.map((project) => (
-        <li key={project._id}>
+    <ul className="divide-y border-b">
+      {projects.map((project, i) => (
+        <li key={project._id} className="animate-page" style={{ animationDelay: `${Math.min(i, 8) * 70}ms` }}>
           <Link
             to={linkTo(project)}
-            className="group grid gap-x-12 gap-y-4 px-5 py-7 transition-colors hover:bg-panel sm:px-10 md:grid-cols-[1fr_17rem]"
+            className="group grid gap-x-10 gap-y-5 px-5 py-7 transition-colors duration-200 hover:bg-panel sm:px-10 md:grid-cols-[1fr_15rem_auto] md:items-center"
           >
             <div className="min-w-0">
-              <h3 className="text-xl font-bold decoration-2 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">{project.title}</h3>
-              <p className="mt-1 line-clamp-2 max-w-[65ch] text-dim [overflow-wrap:anywhere]">{project.prompt}</p>
+              <h3 className="text-xl font-medium tracking-tight [overflow-wrap:anywhere]">{project.title}</h3>
+              <p className="mt-1.5 line-clamp-2 text-dim [overflow-wrap:anywhere]">{project.prompt}</p>
             </div>
-            <div>
-              <p className="flex items-baseline justify-between gap-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-4">
                 <StatusBadge status={project.projectStatus} kind="project" />
-                <span className="text-xl font-bold tabular-nums">
+                <span className="font-medium tabular-nums">
                   {formatMoney(project.value ?? sumPrices(project.tasks))}
                 </span>
-              </p>
-              <ProgressBlocks tasks={project.tasks} className="mt-2.5 h-3 gap-1" />
-              <p className="mt-2 flex justify-between gap-4 text-sm text-dim">
+              </div>
+              <ProgressBlocks tasks={project.tasks} />
+              <p className="flex justify-between gap-4 text-sm text-dim">
                 <span>{project.tasks.length} {project.tasks.length === 1 ? "task" : "tasks"}</span>
                 {project.dueDate && <span>Due {formatDate(project.dueDate)}</span>}
               </p>
             </div>
+            <Pixels
+              art={ARROW}
+              className="hidden h-3.5 text-dim transition duration-200 group-hover:translate-x-1.5 group-hover:text-lilac md:block"
+            />
           </Link>
         </li>
       ))}

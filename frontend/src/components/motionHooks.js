@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
+export const prefersStill = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 // Becomes true, once, when the element is scrolled into view.
 export function useInView(threshold = 0.12) {
   const ref = useRef(null);

@@ -2,9 +2,13 @@
 export const PIXEL_COLORS = {
   y: "#d6bcff",
   o: "#ad7dff",
-  e: "#6d2fe0",
-  r: "#5320b3",
-  w: "#351173",
+  e: "#8447f0",
+  r: "#6526cf",
+  w: "#48189c",
+  p: "#fafaf4",
+  d: "#4a4a54",
+  k: "#101013",
+  g: "#6fcf8b",
   c: "currentColor",
 };
 
@@ -16,7 +20,32 @@ export const gradientColor = (position) => {
   return `color-mix(in oklab, var(--color-${to}) ${share}%, var(--color-${from}))`;
 };
 
-export const LOGO = ["ee...ee", "eee..ee", "rrrr.rr", "rr.rrrr", "ww..www", "ww...ww"];
+export const LOGO = ["yy...yy", "ooo..oo", "eeee.ee", "ee.eeee", "rr..rrr", "ww...ww"];
+
+export const ARROW = ["c..", ".c.", "..c", ".c.", "c.."];
+
+export const LAPTOP = [
+  "..dddddddddd..",
+  "..dkkkkkkkkd..",
+  "..dkyyykkkkd..",
+  "..dkkkooookd..",
+  "..dkeekkkkkd..",
+  "..dkkkkkkkkd..",
+  "..dddddddddd..",
+  ".pppppppppppp.",
+  "pppppddddppppp",
+];
+
+export const FOLDER = [
+  "eeeee.......",
+  "eeeeeeeeeeee",
+  "eppppppppppe",
+  "oooooooooooo",
+  "oooooooooooo",
+  "yooooooooooy",
+  "yyyyyyyyyyyy",
+  "yyyyyyyyyyyy",
+];
 
 // The word NATSET, five squares tall.
 export const WORDMARK = [

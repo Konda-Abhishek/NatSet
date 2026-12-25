@@ -1,288 +1,341 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Brand } from "./components/AppShell";
-import { RisingText } from "./components/motion";
+import DeskScene from "./components/DeskScene";
 import PixelBand from "./components/PixelBand";
-import { WORDMARK } from "./components/pixels";
-import { Button, Pixels, StatusBadge } from "./components/ui";
-import { readDraft, saveDraft } from "./draft";
-import { CURRENCY_SYMBOL, TASK_STATUS, formatMoney, sumPrices } from "./format";
+import { CountUp, Marquee, Reveal, RisingText, Typewriter } from "./components/motion";
+import { useInView } from "./components/motionHooks";
+import { LAPTOP, WORDMARK } from "./components/pixels";
+import { Button, Pixels, ProgressBlocks, StatusBadge } from "./components/ui";
+import { formatMoney, sumPrices } from "./format";
 
 const LEARN_MORE_URL =
   import.meta.env.VITE_LEARN_MORE_URL ||
   "https://github.com/Konda-Abhishek/NatSet";
 
-const DEFAULT_BUDGET = 500;
-const EXAMPLE_GOAL = "a website for my bakery";
-
-// The example job. Shares are percentages of the budget.
+const BLOCK_VALUE = 10;
+const EXAMPLE_GOAL = "Launch a website for my bakery";
 const EXAMPLE_TASKS = [
-  { title: "Design the pages", share: 24 },
-  { title: "Write the menu", share: 16 },
-  { title: "Build the site", share: 30 },
-  { title: "Add order form", share: 18 },
-  { title: "Put it online", share: 12 },
+  { id: 1, title: "Design the pages", price: 120, color: "bg-lilac", status: "approved" },
+  { id: 2, title: "Write the menu", price: 80, color: "bg-orchid", status: "approved" },
+  { id: 3, title: "Build the site", price: 150, color: "bg-violet", status: "submitted" },
+  { id: 4, title: "Add order form", price: 90, color: "bg-grape", status: "in_progress" },
+  { id: 5, title: "Put it online", price: 60, color: "bg-plum", status: "not_started" },
 ];
+const EXAMPLE_BUDGET = sumPrices(EXAMPLE_TASKS);
 
-// Whole prices that still add up to the budget: the last task takes the rest.
-const splitBudget = (budget) => {
-  const prices = EXAMPLE_TASKS.slice(0, -1).map((task) => Math.round((budget * task.share) / 100));
-  const rest = budget - prices.reduce((sum, price) => sum + price, 0);
-  return [...prices, rest];
-};
-
-// The headline is the first step of the product: fill in the two blanks.
-function Hero({ role }) {
-  const navigate = useNavigate();
-  const [draft] = useState(readDraft);
-  const [goal, setGoal] = useState(draft?.goal || "");
-  const [budget, setBudget] = useState(draft?.budget || String(DEFAULT_BUDGET));
-  const prices = splitBudget(Number(budget) || 0);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    // Left blank, the example shown in the headline is the goal.
-    saveDraft({ goal: goal.trim() || EXAMPLE_GOAL, budget });
-    navigate(role === "client" ? "/client/new" : "/signup?role=client");
-  };
-
+// One budget, split into tasks: each is as wide as its share of the money.
+function BudgetBlocks() {
   return (
-    <section className="flex min-h-[calc(100dvh-4rem)] flex-col bg-lilac">
-      <h1 className="sr-only">Get work done for a price you set</h1>
-      <form onSubmit={handleSubmit} className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-10 sm:px-10">
-        <div className="display text-[clamp(2.75rem,8.5vw,6rem)] leading-[1.08]">
-          <label htmlFor="goal" className="block w-fit"><RisingText text="Get" /></label>
-          <textarea
-            id="goal"
-            rows={1}
-            maxLength={300}
-            value={goal}
-            onChange={(e) => setGoal(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter") return;
-              e.preventDefault();
-              e.target.form.requestSubmit();
-            }}
-            placeholder={EXAMPLE_GOAL}
-            className="blank block w-full"
-          />
-          <div className="mt-2 flex flex-wrap items-baseline gap-x-[0.25em]">
-            <label htmlFor="budget"><RisingText text="done for" delay={90} /></label>
-            <span className="flex items-baseline">
-              {CURRENCY_SYMBOL}
-              <input
-                id="budget"
-                type="number"
-                inputMode="numeric"
-                min="1"
-                max="9999999"
-                step="any"
-                required
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-                className="blank min-w-[2ch] tabular-nums"
-              />
-            </span>
-          </div>
-        </div>
-        <div className="mt-9 flex flex-wrap items-center gap-x-10 gap-y-6">
-          <Button type="submit" className="text-lg">Split it into tasks</Button>
-          <p className="max-w-[46ch] text-lg">
-            NatSet turns your budget into priced tasks. A freelancer takes the
-            project, and you approve the work one task at a time.
-          </p>
-        </div>
-      </form>
-
-      <figure>
-        <figcaption className="mx-auto max-w-6xl px-5 pb-3 font-semibold sm:px-10">
-          How {formatMoney(Number(budget))} could split for a bakery website
-        </figcaption>
-        <PixelBand columns={50} rows={6} solidFrom={3} className="block w-full" />
-        <ul className="flex bg-ink text-page">
-          {EXAMPLE_TASKS.map((task, i) => (
-            <li
-              key={task.title}
-              className="min-w-0 border-l border-page/30 px-2 py-4 first:border-l-0 sm:px-5"
-              style={{ width: `${task.share}%` }}
-            >
-              <p className="truncate font-bold tabular-nums max-sm:text-sm sm:text-xl">{formatMoney(prices[i])}</p>
-              <p className="max-sm:sr-only">{task.title}</p>
-            </li>
-          ))}
-        </ul>
-      </figure>
-    </section>
-  );
-}
-
-// What each step does to the job sheet, one status per example task.
-const STEPS = [
-  {
-    id: "plan",
-    title: "You get a plan with a price on every task",
-    text: "The tasks add up to your budget. Change any title, price or detail before anyone else sees it.",
-    statuses: ["not_started", "not_started", "not_started", "not_started", "not_started"],
-  },
-  {
-    id: "work",
-    title: "A freelancer takes the whole project",
-    text: "They see the scope and the price before they commit. From then on you message each other and follow the work in the same place.",
-    statuses: ["approved", "in_progress", "not_started", "not_started", "not_started"],
-  },
-  {
-    id: "review",
-    title: "You check each task when it's delivered",
-    text: "If something is off, send it back with a note and the freelancer picks it up again.",
-    statuses: ["approved", "approved", "submitted", "rejected", "not_started"],
-  },
-  {
-    id: "paid",
-    title: "Approving a task records its payment",
-    text: "You always know what has been paid and what is left. When the last task is approved, you rate the freelancer.",
-    statuses: ["approved", "approved", "approved", "approved", "approved"],
-  },
-];
-
-const EXAMPLE_PRICES = splitBudget(DEFAULT_BUDGET);
-
-function JobSheet({ statuses }) {
-  const tasks = EXAMPLE_TASKS.map((task, i) => ({
-    ...task,
-    price: EXAMPLE_PRICES[i],
-    status: statuses[i],
-  }));
-  const paid = sumPrices(tasks.filter((task) => task.status === "approved"));
-  return (
-    <div className="border-2 border-ink bg-page">
-      <p className="flex items-baseline justify-between gap-4 border-b-2 border-ink px-4 py-2.5 font-bold sm:px-6 sm:py-4 sm:text-xl">
-        Bakery website <span className="text-sm font-normal text-dim">Example</span>
-      </p>
-      <ul className="divide-y px-4 sm:px-6">
-        {tasks.map((task) => (
-          <li key={task.title} className="grid grid-cols-[1fr_7.75rem_2.5rem] items-center gap-2 py-1.5 max-sm:text-sm sm:grid-cols-[1fr_9rem_3rem] sm:py-3.5">
-            <span className="truncate font-semibold">{task.title}</span>
-            <StatusBadge status={task.status} />
-            <span className="text-right tabular-nums">{formatMoney(task.price)}</span>
+    <figure className="animate-page border-t">
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 pt-6 sm:px-10">
+        <span className="text-dim">
+          Example: <span className="text-paper">{EXAMPLE_GOAL}</span>
+        </span>
+        <span className="font-medium tabular-nums">{formatMoney(EXAMPLE_BUDGET)} budget</span>
+      </figcaption>
+      <PixelBand
+        columns={EXAMPLE_BUDGET / BLOCK_VALUE}
+        rows={9}
+        solidFrom={5}
+        className="mt-4 block w-full"
+      />
+      <ul className="flex divide-x">
+        {EXAMPLE_TASKS.map((task) => (
+          <li
+            key={task.id}
+            className="min-w-0 px-1.5 py-4 sm:px-4"
+            style={{ width: `${(task.price / EXAMPLE_BUDGET) * 100}%` }}
+          >
+            <p className="font-medium tabular-nums max-sm:text-center max-sm:text-sm"><CountUp value={task.price} format={formatMoney} /></p>
+            <p className="mt-0.5 text-sm text-dim max-sm:sr-only">{task.title}</p>
           </li>
         ))}
       </ul>
-      <div aria-hidden="true" className="flex h-4 gap-0.5 border-t-2 border-ink bg-page sm:h-8">
-        {tasks.map((task) => (
-          <span
-            key={task.title}
-            className={`transition-colors duration-500 ${TASK_STATUS[task.status].block}`}
-            style={{ width: `${task.share}%` }}
-          />
-        ))}
-      </div>
-      <p className="flex justify-between gap-4 border-t-2 border-ink px-4 py-2.5 font-bold tabular-nums sm:px-6 sm:py-4 sm:text-xl">
-        <span>Paid {formatMoney(paid)}</span>
-        <span>{formatMoney(DEFAULT_BUDGET - paid)} left</span>
-      </p>
+    </figure>
+  );
+}
+
+// What the headline types out; the first is what screen readers hear.
+const WORK = ["freelancing", "web design", "app building", "copywriting"];
+const POSTS = [
+  "Websites", "Logos", "Product photos", "Mobile apps", "Blog posts", "Podcast editing",
+  "Translations", "Illustrations", "Online shops", "Video captions", "Data clean-up", "Pitch decks",
+];
+
+function Card({ children }) {
+  return (
+    <div className="w-full max-w-sm bg-ink p-5 text-sm shadow-2xl shadow-black/30">
+      {children}
     </div>
   );
 }
 
-// One job sheet stays in view and fills in as the steps scroll past it.
+const APPROVE_AFTER_MS = 2400;
+
+// Plays the approval: the task arrives as submitted, then turns approved.
+function ApproveCard() {
+  const [status, setStatus] = useState("submitted");
+  useEffect(() => {
+    const timer = setTimeout(() => setStatus("approved"), APPROVE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <Card>
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-base font-medium">Build the site</p>
+        <span key={status} className="animate-pop"><StatusBadge status={status} /></span>
+      </div>
+      <p className="mt-2 text-dim">All five pages are built and work on phones.</p>
+      <div className="mt-5 flex gap-2">
+        <span className="bg-violet px-3.5 py-2 font-medium text-white">Approve</span>
+        <span className="border px-3.5 py-2 font-medium">Send back</span>
+      </div>
+    </Card>
+  );
+}
+
+// The example starts playing only once it can be seen.
+function StepVisual({ color, children }) {
+  const [ref, inView] = useInView(0.4);
+  return (
+    <div
+      ref={ref}
+      className={`flex min-h-80 items-center justify-center bg-size-[48px_48px] p-6 ${color} bg-[conic-gradient(rgb(255_255_255/0.13)_25%,transparent_0_50%,rgb(255_255_255/0.13)_0_75%,transparent_0)]`}
+    >
+      {inView && children}
+    </div>
+  );
+}
+
+function Wordmark() {
+  const [ref, inView] = useInView(0.5);
+  return (
+    <div ref={ref} className="aspect-[35/5] w-3/5 max-w-2xl">
+      {inView && <Pixels art={WORDMARK} falling className="w-full overflow-visible text-paper" />}
+    </div>
+  );
+}
+
+const STEPS = [
+  {
+    id: "describe",
+    name: "Describe",
+    title: "Say what you want and what you can spend",
+    text: "Write the goal in your own words and set a budget. You don't need a brief or a list of requirements.",
+    color: "bg-lilac",
+    visual: (
+      <Card>
+        <p className="text-dim">Your goal</p>
+        <p className="mt-1.5 border px-3 py-2.5"><Typewriter words={[EXAMPLE_GOAL]} delay={400} /></p>
+        <p className="mt-4 text-dim">Budget</p>
+        <p className="mt-1.5 border px-3 py-2.5 tabular-nums"><CountUp value={EXAMPLE_BUDGET} format={formatMoney} /></p>
+      </Card>
+    ),
+  },
+  {
+    id: "plan",
+    name: "Plan",
+    title: "Get a plan with a price on every task",
+    text: "NatSet splits the goal into tasks that add up to your budget. Change any title, price or detail before you post it.",
+    color: "bg-orchid",
+    visual: (
+      <Card>
+        <ul className="divide-y">
+          {EXAMPLE_TASKS.map((task, i) => (
+            <li key={task.id} className="flex animate-page items-center gap-3 py-2.5 first:pt-0 last:pb-0" style={{ animationDelay: `${300 + i * 160}ms` }}>
+              <span className={`size-2.5 ${task.color}`} />
+              <span className="flex-1">{task.title}</span>
+              <span className="tabular-nums">{formatMoney(task.price)}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    ),
+  },
+  {
+    id: "work",
+    name: "Work",
+    title: "A freelancer takes the project",
+    text: "Freelancers see the scope and the price before they commit. Once one takes it, you talk and follow the work in the same place.",
+    color: "bg-violet",
+    visual: (
+      <Card>
+        <p className="w-fit animate-pop bg-panel [animation-delay:400ms] px-3.5 py-2.5">The menu is ready for you to check.</p>
+        <p className="mt-3 ml-auto w-fit animate-pop bg-paper [animation-delay:1400ms] px-3.5 py-2.5 text-ink">Great, looking now.</p>
+        <ProgressBlocks tasks={EXAMPLE_TASKS} className="mt-6 h-4 gap-1" />
+      </Card>
+    ),
+  },
+  {
+    id: "approve",
+    name: "Approve",
+    title: "Approve each task as it's delivered",
+    text: "Approve the work and its payment is recorded. If something is off, send it back with a note and the freelancer picks it up again.",
+    color: "bg-grape",
+    visual: <ApproveCard />,
+  },
+];
+
 function HowItWorks() {
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(STEPS[0].id);
   const listRef = useRef(null);
 
   useEffect(() => {
-    const steps = [...listRef.current.children];
-    // The step crossing this line, below the middle, is the current one.
+    // The step crossing the middle of the screen is the current one.
     const observer = new IntersectionObserver(
       (entries) => {
         const current = entries.find((entry) => entry.isIntersecting);
-        if (current) setActive(steps.indexOf(current.target));
+        if (current) setActive(current.target.id);
       },
-      { rootMargin: "-62% 0px -38% 0px" },
+      { rootMargin: "-50% 0px -50% 0px" },
     );
-    steps.forEach((step) => observer.observe(step));
+    [...listRef.current.children].forEach((step) => observer.observe(step));
     return () => observer.disconnect();
   }, []);
 
   return (
-    <section
-      id="how"
-      aria-label="How it works"
-      className="mx-auto grid max-w-6xl scroll-mt-16 gap-x-16 px-5 py-10 sm:px-10 lg:grid-cols-[1fr_30rem] lg:py-0"
-    >
-      <div className="sticky top-16 z-10 -mx-5 bg-page px-5 py-4 lg:static lg:order-last lg:mx-0 lg:px-0 lg:py-0">
-        <div className="lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)] lg:items-center">
-          <div className="w-full"><JobSheet statuses={STEPS[active].statuses} /></div>
-        </div>
-      </div>
-      <ol ref={listRef}>
+    <section id="how" className="scroll-mt-14 border-t lg:grid lg:grid-cols-[14rem_1fr]">
+      <nav aria-label="How it works" className="hidden border-r p-6 lg:block">
+        <ol className="sticky top-24 divide-y border">
+          {STEPS.map((step) => (
+            <li key={step.id}>
+              <a
+                href={`#${step.id}`}
+                className={`flex items-center gap-3 px-4 py-3 font-medium transition-colors duration-300 hover:text-paper ${active === step.id ? "text-paper" : "text-dim"}`}
+              >
+                <span className={`size-2.5 transition-transform duration-300 ${step.color} ${active === step.id ? "scale-100" : "scale-0"}`} />
+                {step.name}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div ref={listRef} className="divide-y">
         {STEPS.map((step) => (
-          <li key={step.id} className="flex min-h-[55vh] flex-col justify-center lg:min-h-[calc(100dvh-4rem)]">
-            <h2 className="display text-4xl leading-none sm:text-6xl">{step.title}</h2>
-            <p className="mt-5 max-w-[48ch] text-lg text-dim">{step.text}</p>
-          </li>
+          <article key={step.id} id={step.id} className="scroll-mt-14 px-5 py-12 sm:px-10 sm:py-16">
+            <Reveal className="grid items-center gap-10 md:grid-cols-2">
+              <div>
+                <h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl"><RisingText text={step.title} /></h2>
+                <p className="mt-4 max-w-md text-lg text-dim">{step.text}</p>
+              </div>
+              <StepVisual color={step.color}>{step.visual}</StepVisual>
+            </Reveal>
+          </article>
         ))}
-      </ol>
+      </div>
     </section>
   );
 }
 
-function ForFreelancers() {
+function Side({ title, text, children, ...button }) {
   return (
-    <section className="bg-violet text-white">
-      <div className="mx-auto max-w-6xl px-5 py-20 sm:px-10 sm:py-28">
-        <h2 className="display max-w-4xl text-5xl leading-none sm:text-8xl">
-          <RisingText text="Looking for work? See every price before you say yes." />
-        </h2>
-        <div className="mt-10 flex flex-wrap items-center gap-x-10 gap-y-6">
-          <Button to="/signup?role=freelancer" variant="light" className="text-lg">Sign up as a freelancer</Button>
-          <p className="max-w-[46ch] text-lg">
-            Search open projects by value and due date, and know what each task
-            is worth before you start.
-          </p>
-        </div>
-      </div>
-    </section>
+    <div className="flex flex-col items-start px-5 py-14 sm:px-10 sm:py-20">
+      <h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl"><RisingText text={title} /></h2>
+      <p className="mt-4 mb-8 max-w-md text-lg text-dim">{text}</p>
+      <Button arrow className="mt-auto" {...button}>{children}</Button>
+    </div>
   );
 }
+
+const NAV_CELL = "flex h-14 items-center px-4 text-[15px] font-medium transition-colors hover:bg-panel sm:px-5";
 
 export default function MyPage() {
   const role = localStorage.getItem("token") && localStorage.getItem("role");
 
   return (
     <div>
-      <header className="sticky top-0 z-20 bg-lilac">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 font-semibold sm:px-10">
-          <Brand />
-          <a href="#how" className="ml-4 hidden hover:underline sm:block">How it works</a>
-          <nav aria-label="Account" className="ml-auto flex gap-6 decoration-2 underline-offset-4">
-            {role ? (
-              <Link to={`/${role}/home`} className="hover:underline">Dashboard</Link>
-            ) : (
-              <>
-                <Link to="/login" className="hover:underline">Log in</Link>
-                <Link to="/signup" className="hover:underline">Sign up</Link>
-              </>
-            )}
-          </nav>
-        </div>
+      <header className="sticky top-0 z-20 flex border-b bg-ink">
+        <Brand />
+        <a href="#how" className={`${NAV_CELL} hidden border-r sm:flex`}>How it works</a>
+        <a href={LEARN_MORE_URL} target="_blank" rel="noreferrer" className={`${NAV_CELL} hidden border-r sm:flex`}>
+          Source code
+        </a>
+        <nav aria-label="Account" className="ml-auto flex divide-x border-l">
+          {role ? (
+            <Link to={`/${role}/home`} className={NAV_CELL}>Dashboard</Link>
+          ) : (
+            <>
+              <Link to="/login" className={NAV_CELL}>Log in</Link>
+              <Link to="/signup" className={NAV_CELL}>Sign up</Link>
+            </>
+          )}
+        </nav>
       </header>
 
-      <main>
-        <Hero role={role} />
+      <main className="mx-auto max-w-6xl min-[72rem]:border-x">
+        <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col">
+          <div className="grid flex-1 items-center gap-x-6 px-5 sm:px-10 min-[72rem]:grid-cols-[1fr_28rem]">
+            <div className="py-14">
+              <h1 className="text-5xl leading-[1.06] font-medium tracking-[-0.04em] sm:text-7xl">
+                <RisingText text="Redefining trust" />{" "}
+                <br />
+                <RisingText text="in" delay={140} />{" "}
+                <span className="whitespace-nowrap">
+                  <Typewriter words={WORK} delay={700} />
+                </span>
+              </h1>
+              <p className="mt-6 max-w-xl animate-page text-lg text-dim [animation-delay:350ms] sm:text-xl">
+                Turn a goal and a budget into clear, priced tasks. A freelancer takes
+                the project, and you approve the work one task at a time.
+              </p>
+              <div className="mt-9 flex animate-page flex-wrap gap-3 [animation-delay:500ms]">
+                <Button to={role ? `/${role}/home` : "/signup"} arrow>
+                  {role ? "Open dashboard" : "Get started"}
+                </Button>
+                <Button href="#how" target={undefined} rel={undefined} variant="secondary">
+                  See how it works
+                </Button>
+              </div>
+            </div>
+            <div className="hidden self-end min-[72rem]:block">
+              <DeskScene tasks={EXAMPLE_TASKS} />
+            </div>
+          </div>
+          <BudgetBlocks />
+        </section>
+
+        <div className="border-t py-4 text-lg text-dim">
+          <Marquee
+            items={POSTS.map((post, i) => (
+              <>
+                <span className="px-6">{post}</span>
+                <span className={`size-2.5 ${EXAMPLE_TASKS[i % EXAMPLE_TASKS.length].color}`} />
+              </>
+            ))}
+          />
+        </div>
+
         <HowItWorks />
-        <ForFreelancers />
+
+        <Reveal>
+          <section className="grid divide-y border-t md:grid-cols-2 md:divide-x md:divide-y-0">
+            <Side
+              title="Have something to get done?"
+              text="Post a project with a plan and a price. You only approve work you're happy with."
+              to="/signup?role=client"
+            >
+              Sign up as a client
+            </Side>
+            <Side
+              title="Looking for work?"
+              text="Search open projects by value and due date, and know what each task is worth before you start."
+              to="/signup?role=freelancer"
+            >
+              Sign up as a freelancer
+            </Side>
+          </section>
+        </Reveal>
       </main>
 
-      <footer className="bg-ink text-page">
-        <div className="mx-auto max-w-6xl px-5 pt-14 pb-12 sm:px-10">
-          <div className="flex flex-wrap justify-between gap-x-10 gap-y-4 text-lg">
-            <p>Redefining trust in freelancing.</p>
-            <a href={LEARN_MORE_URL} target="_blank" rel="noreferrer" className="link hover:text-lilac">
-              Source code
-            </a>
-          </div>
-          <Pixels art={WORDMARK} className="mt-14 w-full text-lilac" />
+      <footer className="overflow-hidden border-t">
+        <div className="mx-auto flex max-w-6xl items-end justify-between gap-6 px-5 pt-20 sm:px-10">
+          <Wordmark />
+          <Pixels art={LAPTOP} className="w-1/5 max-w-40" />
         </div>
+        {["bg-lilac", "bg-orchid", "bg-violet", "bg-grape", "bg-plum"].map((color) => (
+          <div key={color} className={`h-7 sm:h-10 ${color}`} />
+        ))}
       </footer>
     </div>
   );

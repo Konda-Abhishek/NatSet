@@ -7,7 +7,7 @@ const scatter = (x, y) => {
 };
 
 // Purple blocks, light to dark from left to right: solid from row `solidFrom`
-// down, breaking up into loose blocks towards the top.
+// down, breaking up into loose, flickering blocks towards the top.
 export default function PixelBand({ columns, rows, solidFrom, className = "", ...props }) {
   return (
     <svg
@@ -25,6 +25,7 @@ export default function PixelBand({ columns, rows, solidFrom, className = "", ..
         >
           {Array.from({ length: rows }, (_, y) => {
             if (y < solidFrom && scatter(x, y) >= (y + 0.6) / (solidFrom + 1)) return null;
+            const isLoose = y < solidFrom - 1;
             return (
               <rect
                 key={y}
@@ -32,6 +33,8 @@ export default function PixelBand({ columns, rows, solidFrom, className = "", ..
                 y={y}
                 width="1.02"
                 height="1.02"
+                className={isLoose ? "animate-flicker" : undefined}
+                style={isLoose ? { animationDelay: `${1.5 + scatter(y, x) * 6}s` } : undefined}
                 fill={gradientColor(
                   Math.min(1, Math.max(0, x / columns + (scatter(y, x) - 0.5) * 0.14)),
                 )}

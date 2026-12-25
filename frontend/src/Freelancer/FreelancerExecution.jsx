@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../api";
-import { formatDate, formatMoney, projectTotals } from "../format";
+import { formatDate, formatMoney, sumPrices } from "../format";
 import ProjectMessages from "../components/ProjectMessages";
 import { StatGrid } from "../components/StatCards";
 import TaskList from "../components/TaskList";
@@ -9,18 +9,30 @@ import {
   Button,
   ConfirmButton,
   ErrorText,
+  Loading,
   PageHeader,
-  Pending,
   ProgressBlocks,
   StatusBadge,
 } from "../components/ui";
-import { useFetched } from "../useFetched";
 
 function FreelancerExecution() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data: project, setData: setProject, error, setError } = useFetched(`/projects/${id}`);
+  const [project, setProject] = useState(null);
+  const [error, setError] = useState("");
   const [work, setWork] = useState({});
+
+  useEffect(() => {
+    async function fetchProject() {
+      try {
+        setProject(await apiFetch(`/projects/${id}`));
+      } catch (error) {
+        console.error("Failed to fetch project:", error);
+        setError(error.message);
+      }
+    }
+    fetchProject();
+  }, [id]);
 
   const handleTaskAction = async (taskId, status) => {
     setError("");
@@ -51,10 +63,19 @@ function FreelancerExecution() {
     }
   };
 
-  if (!project) return <Pending error={error} label="Loading project" />;
+  if (!project) {
+    return error ? (
+      <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
+    ) : (
+      <Loading label="Loading project" />
+    );
+  }
 
   const { tasks, projectStatus } = project;
-  const { approved, paid, value } = projectTotals(project);
+  const approved = tasks.filter((t) => t.status === "approved").length;
+  const earned = project.payouts
+    .filter((p) => p.status === "paid")
+    .reduce((sum, p) => sum + p.amount, 0);
 
   const renderAction = (task) => {
     if (task.status === "not_started" || task.status === "rejected")
@@ -87,13 +108,13 @@ function FreelancerExecution() {
         title={project.title}
         action={<StatusBadge status={projectStatus} kind="project" />}
       >
-        {project.prompt}
+        <p className="[overflow-wrap:anywhere]">{project.prompt}</p>
       </PageHeader>
-      <ProgressBlocks tasks={tasks} className="mx-5 h-5 gap-1 sm:mx-10" />
+      <ProgressBlocks tasks={tasks} className="h-3 gap-px" />
       <StatGrid
         cells={[
           ["Approved", `${approved} of ${tasks.length}`, "tasks"],
-          ["Earned", formatMoney(paid), `of ${formatMoney(value)}`],
+          ["Earned", formatMoney(earned), `of ${formatMoney(sumPrices(tasks))}`],
           ["Due", formatDate(project.dueDate)],
         ]}
       />

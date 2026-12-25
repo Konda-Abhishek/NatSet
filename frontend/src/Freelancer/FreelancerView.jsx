@@ -1,15 +1,29 @@
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { apiFetch } from "../api";
 import { StatGrid } from "../components/StatCards";
 import TaskList from "../components/TaskList";
-import { Button, ErrorText, PageHeader, Pending } from "../components/ui";
+import { Button, ErrorText, Loading, PageHeader } from "../components/ui";
 import { formatDate, formatMoney, sumPrices } from "../format";
-import { useFetched } from "../useFetched";
 
 function FreelancerView() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { data: project, error, setError } = useFetched(`/projects/${id}`);
+  const [project, setProject] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function fetchProject() {
+      try {
+        setProject(await apiFetch(`/projects/${id}`));
+      } catch (error) {
+        console.error("Failed to fetch project:", error);
+        setError(error.message);
+      }
+    }
+
+    fetchProject();
+  }, [id]);
 
   const handleTakeProject = async () => {
     try {
@@ -20,7 +34,13 @@ function FreelancerView() {
     }
   };
 
-  if (!project) return <Pending error={error} label="Loading project" />;
+  if (!project) {
+    return error ? (
+      <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
+    ) : (
+      <Loading label="Loading project" />
+    );
+  }
 
   // Tasks approved before the project reopened are already paid for.
   const remaining = project.tasks.filter((task) => task.status !== "approved");
@@ -29,9 +49,9 @@ function FreelancerView() {
     <>
       <PageHeader
         title={project.title}
-        action={<Button onClick={handleTakeProject}>Take project</Button>}
+        action={<Button arrow onClick={handleTakeProject}>Take project</Button>}
       >
-        {project.prompt}
+        <p className="[overflow-wrap:anywhere]">{project.prompt}</p>
       </PageHeader>
       <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
       <StatGrid

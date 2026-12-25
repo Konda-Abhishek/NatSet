@@ -14,27 +14,27 @@ function Detail({ label, children }) {
 // The tasks of a project. `renderAction` adds what this person can do next.
 export default function TaskList({ tasks, showStatus = true, renderAction }) {
   return (
-    <ol className="mt-8 divide-y border-b">
+    <ol className="divide-y border-b">
       {tasks.map((task, i) => {
         const { text, link, note } = task.submission || {};
         const action = renderAction?.(task);
         return (
-          <li key={task.id} className="grid gap-x-6 gap-y-4 px-5 py-8 sm:grid-cols-[2.5rem_1fr_auto] sm:px-10">
-            <span className="hidden text-xl font-bold tabular-nums sm:block">{i + 1}</span>
+          <li key={task.id} style={{ animationDelay: `${Math.min(i, 8) * 70}ms` }} className="grid animate-page gap-x-8 gap-y-4 px-5 py-8 sm:grid-cols-[2.5rem_1fr_auto] sm:px-10">
+            <span className="hidden text-xl text-dim tabular-nums sm:block">{i + 1}</span>
             <div className="min-w-0">
-              <h3 className="text-xl font-bold [overflow-wrap:anywhere]">{task.title}</h3>
+              <h3 className="text-xl font-medium tracking-tight [overflow-wrap:anywhere]">{task.title}</h3>
               <p className="mt-1.5 max-w-2xl text-dim [overflow-wrap:anywhere]">{task.summary}</p>
-              <dl className="mt-4 max-w-2xl space-y-1.5">
+              <dl className="mt-5 max-w-2xl space-y-2 text-sm">
                 <Detail label="Scope">{task.scope}</Detail>
                 <Detail label="Inputs">{task.inputs}</Detail>
                 <Detail label="Deliverable">{task.deliverable}</Detail>
               </dl>
               {(text || link || note) && (
-                <dl className="mt-5 max-w-2xl space-y-2 bg-panel px-4 py-3">
+                <dl className="mt-5 max-w-2xl space-y-2 border-l-4 border-orchid bg-panel px-4 py-3 text-sm">
                   <Detail label="Delivered">{text}</Detail>
                   <Detail label="Link">
                     {link && (
-                      <a href={link} target="_blank" rel="noreferrer" className="link break-all text-violet">
+                      <a href={link} target="_blank" rel="noreferrer" className="break-all text-lilac underline underline-offset-4 hover:text-paper">
                         {link}
                       </a>
                     )}
@@ -45,7 +45,7 @@ export default function TaskList({ tasks, showStatus = true, renderAction }) {
               {action && <div className="mt-5 max-w-2xl">{action}</div>}
             </div>
             <div className="flex items-center justify-between gap-4 max-sm:order-first sm:flex-col sm:items-end sm:justify-start">
-              <span className="text-xl font-bold tabular-nums">{formatMoney(task.price)}</span>
+              <span className="text-xl font-medium tabular-nums">{formatMoney(task.price)}</span>
               {showStatus && <StatusBadge status={task.status} />}
             </div>
           </li>
