@@ -3,7 +3,8 @@ const config = require("../config");
 const Task = require("../Models/Tasks.js");
 const Payout = require("../Models/Payout.js");
 const razorpay = require("../razorpay");
-const { withPayouts, completeIfDone } = require("./TaskController.js");
+const { deadline, hold, refund, acceptOverdue } = require("../escrow");
+const { withPayouts } = require("./TaskController.js");
 
 // Loads the task being paid for, or sends the error itself.
 const findPayable = async (req, res) => {
@@ -24,45 +25,43 @@ const findPayable = async (req, res) => {
   return { project, task, key: { projectId: project.id, taskId: task.id } };
 };
 
-// Records a payment Razorpay has confirmed. Safe to run more than once.
-const settle = async ({ projectId, taskId }, { title, price }, payment) => {
-  await Payout.updateOne(
-    { projectId, taskId, status: "pending" },
-    { status: "paid", paidAt: new Date(), paymentId: payment.id },
-  );
-  const project = await Task.findOneAndUpdate(
-    { _id: projectId, tasks: { $elemMatch: { id: taskId, status: { $ne: "approved" } } } },
-    {
-      $set: { "tasks.$.status": "approved" },
-      $push: { history: { event: "approved", task: title, amount: price } },
-    },
-    { returnDocument: "after" },
-  );
-  return withPayouts(await completeIfDone(project || (await Task.findById(projectId))));
-};
+// The project as it is now, after its money changed.
+const latest = async (project) => withPayouts(await Task.findById(project.id));
 
-// Answers with an order for the browser to pay, or with the finished project
-// when an earlier payment went through but was never confirmed to us.
+// Answers with an order for the browser to pay, or with the project when the
+// money is already held, even if that payment was never confirmed to us.
 const startPayment = async (req, res) => {
   try {
     const found = await findPayable(req, res);
     if (!found) return;
     const { project, task, key } = found;
-    if (task.status !== "submitted") {
-      return res.status(409).json({ error: "Only submitted work can be paid for" });
+    if (task.status === "approved") {
+      return res.status(409).json({ error: "This task is already approved" });
     }
     if (!razorpay.needsPayment(task.price)) {
       return res.status(409).json({ error: "This task needs no payment" });
     }
 
+    // Money that was given back needs a new order.
+    await Payout.updateOne(
+      { ...key, status: "refunded" },
+      { status: "pending", $unset: { orderId: "", paymentId: "" } },
+    );
     let payout = await Payout.findOneAndUpdate(
       key,
-      { freelancerId: project.freelancerId, $setOnInsert: { amount: task.price, expiresAt: project.expiresAt } },
+      { $setOnInsert: { amount: task.price, expiresAt: project.expiresAt } },
       { upsert: true, returnDocument: "after" },
     );
+    if (payout.status === "refunding") {
+      return res.status(409).json({ error: "Finish the refund of this task first" });
+    }
+    if (payout.status !== "pending") return res.json({ project: await latest(project) });
     if (payout.orderId) {
       const payment = await razorpay.findPayment(payout.orderId);
-      if (payment) return res.json({ project: await settle(key, task, payment) });
+      if (payment) {
+        await hold(project, task, payment);
+        return res.json({ project: await latest(project) });
+      }
     } else {
       const order = await razorpay.createOrder(
         task.price,
@@ -123,7 +122,8 @@ const confirmPayment = async (req, res) => {
         error: "Razorpay has not confirmed this payment yet. Try again in a minute; you won't be charged twice.",
       });
     }
-    res.json({ project: await settle(found.key, found.task, payment) });
+    await hold(found.project, found.task, payment);
+    res.json({ project: await latest(found.project) });
   } catch (err) {
     console.error("Confirming a payment failed:", err.message);
     res.status(502).json({
@@ -132,4 +132,58 @@ const confirmPayment = async (req, res) => {
   }
 };
 
-module.exports = { startPayment, confirmPayment };
+const refundPayment = async (req, res) => {
+  try {
+    const found = await findPayable(req, res);
+    if (!found) return;
+    if (!(await refund(found.project, found.task))) {
+      return res.status(409).json({ error: "Only money for a task that hasn't started can be refunded" });
+    }
+    res.json(await latest(found.project));
+  } catch (err) {
+    console.error("A refund failed:", err.message);
+    res.status(502).json({ error: `The refund didn't go through: ${err.message}. You can try again.` });
+  }
+};
+
+// Gives the client more time to review, once per submission.
+const extendReview = async (req, res) => {
+  try {
+    await acceptOverdue({ _id: req.params.id });
+    const found = await findPayable(req, res);
+    if (!found) return;
+    const { project, task } = found;
+    const reviewBy = task.submission?.reviewBy;
+    const { modifiedCount } = reviewBy
+      ? await Task.updateOne(
+          {
+            _id: project.id,
+            tasks: {
+              $elemMatch: {
+                id: task.id,
+                status: "submitted",
+                "submission.reviewBy": reviewBy,
+                "submission.extended": { $ne: true },
+              },
+            },
+          },
+          {
+            $set: {
+              "tasks.$.submission.reviewBy": deadline(reviewBy, config.reviewExtraDays),
+              "tasks.$.submission.extended": true,
+            },
+            $push: { history: { event: "extended", task: task.title } },
+          },
+        )
+      : { modifiedCount: 0 };
+    if (modifiedCount === 0) {
+      return res.status(409).json({ error: "The review time can't be extended" });
+    }
+    res.json(await latest(project));
+  } catch (err) {
+    console.error("Extending a review failed:", err.message);
+    res.status(500).json({ error: "Could not extend the review time" });
+  }
+};
+
+module.exports = { startPayment, confirmPayment, refundPayment, extendReview };

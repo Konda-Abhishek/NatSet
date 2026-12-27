@@ -14,7 +14,7 @@ const {
   saveProject,
   unsaveProject,
 } = require("../Controllers/TaskController.js");
-const { startPayment, confirmPayment } = require("../Controllers/PaymentController.js");
+const { startPayment, confirmPayment, refundPayment, extendReview } = require("../Controllers/PaymentController.js");
 const { checkSubmission } = require("../Controllers/CheckController.js");
 const {
   getStats,
@@ -47,6 +47,8 @@ router.patch("/:id", updateTaskStatus);
 router.post("/:id/tasks/:taskId/check", requireRole("client"), checkSubmission);
 router.post("/:id/tasks/:taskId/payment", requireRole("client"), startPayment);
 router.post("/:id/tasks/:taskId/payment/confirm", requireRole("client"), confirmPayment);
+router.post("/:id/tasks/:taskId/refund", requireRole("client"), refundPayment);
+router.post("/:id/tasks/:taskId/extend", requireRole("client"), extendReview);
 router.patch("/:id/release", releaseProject);
 router.patch("/:id/rating", requireRole("client"), rateProject);
 router.delete("/:id", requireRole("client"), deleteProject);

@@ -4,6 +4,7 @@ import { apiFetch } from "../api";
 import { StatGrid } from "../components/StatCards";
 import TaskList from "../components/TaskList";
 import { Button, ErrorText, Loading, PageHeader } from "../components/ui";
+import { moneyOf } from "../funding";
 import { formatDate, formatMoney, sumPrices } from "../format";
 
 function FreelancerView() {
@@ -84,6 +85,7 @@ function FreelancerView() {
       />
       <TaskList
         tasks={project.tasks}
+        isHeld={(task) => moneyOf(project, task) === "held"}
         showStatus={remaining.length < project.tasks.length}
       />
     </>

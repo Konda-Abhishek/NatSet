@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../api";
 import { openCheckout } from "../checkout";
 import CalendarButton from "../components/CalendarButton";
+import { heldTotal, moneyOf, needsFunding } from "../funding";
 import { formatDate, formatMoney, sumPrices } from "../format";
 import ProjectMessages from "../components/ProjectMessages";
 import ReceiptLink from "../components/ReceiptLink";
@@ -75,7 +76,18 @@ function ClientProject() {
     }
   };
 
-  const payForTask = async (taskId) => {
+  // Refunds money or extends a review; both answer with the project.
+  const act = async (taskId, action) => {
+    setError("");
+    try {
+      setProject(await apiFetch(`/projects/${id}/tasks/${taskId}/${action}`, { method: "POST" }));
+    } catch (error) {
+      setError(error.message);
+    }
+  };
+
+  // Sets the money aside, and approves right away when the work is already in.
+  const payForTask = async (taskId, approve) => {
     const path = `/projects/${id}/tasks/${taskId}/payment`;
     setError("");
     setIsPaying(true);
@@ -87,6 +99,7 @@ function ClientProject() {
         result = await apiFetch(`${path}/confirm`, { method: "POST", body: payment });
       }
       setProject(result.project);
+      if (approve) await reviewTask(taskId, "approved");
     } catch (error) {
       setError(error.message);
     } finally {
@@ -132,6 +145,39 @@ function ClientProject() {
     .reduce((sum, p) => sum + p.amount, 0);
   const freelancerName = freelancer?.name || "Freelancer";
 
+  const held = heldTotal(project);
+
+  const renderFunding = (task) => {
+    if (needsFunding(project, task))
+      return (
+        <div className="space-y-3">
+          <Button small disabled={isPaying} onClick={() => payForTask(task.id)}>
+            Set aside {formatMoney(task.price)}
+          </Button>
+          <p className="text-sm text-dim">
+            Work can start once the money is held. It&apos;s released when you approve. Test mode, no real money moves.
+          </p>
+        </div>
+      );
+    if (moneyOf(project, task) === "refunding")
+      return (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm">The refund didn&apos;t finish.</p>
+          <Button variant="secondary" small onClick={() => act(task.id, "refund")}>Try again</Button>
+        </div>
+      );
+    if (moneyOf(project, task) === "held" && task.status === "not_started")
+      return (
+        <ConfirmButton
+          label="Get refund"
+          question="The freelancer can't start this task without the money."
+          confirmLabel="Refund"
+          onConfirm={() => act(task.id, "refund")}
+        />
+      );
+    return null;
+  };
+
   return (
     <>
       <PageHeader
@@ -144,7 +190,7 @@ function ClientProject() {
       <StatGrid
         cells={[
           ["Approved", `${approved} of ${tasks.length}`, "tasks"],
-          ["Paid", formatMoney(paid), `of ${formatMoney(sumPrices(tasks))}`],
+          ["Paid", formatMoney(paid), `of ${formatMoney(sumPrices(tasks))}${held ? `, ${formatMoney(held)} held` : ""}`],
           [
             "Freelancer",
             freelancer?.name || (project.freelancerId ? "–" : "None yet"),
@@ -185,10 +231,13 @@ function ClientProject() {
 
       <TaskList
         tasks={tasks}
+        isHeld={(task) => moneyOf(project, task) === "held"}
         renderAction={(task) =>
           task.status === "approved" ? (
             <ReceiptLink project={project} task={task} />
-          ) : task.status === "submitted" && (
+          ) : task.status !== "submitted" ? (
+            renderFunding(task)
+          ) : (
             <div className="space-y-4">
               {project.checksWork && (
                 <WorkCheck
@@ -207,14 +256,14 @@ function ClientProject() {
                   className="field"
                 />
               </label>
-              <div className="flex gap-2">
-                {project.paysOnline && task.price >= 1 ? (
-                  <Button small disabled={isPaying} onClick={() => payForTask(task.id)}>
+              <div className="flex flex-wrap gap-2">
+                {needsFunding(project, task) ? (
+                  <Button small disabled={isPaying} onClick={() => payForTask(task.id, true)}>
                     Pay {formatMoney(task.price)} and approve
                   </Button>
                 ) : (
                   <Button small onClick={() => reviewTask(task.id, "approved")}>
-                    Approve
+                    {moneyOf(project, task) === "held" ? `Approve and release ${formatMoney(task.price)}` : "Approve"}
                   </Button>
                 )}
                 <Button
@@ -226,7 +275,17 @@ function ClientProject() {
                   Send back
                 </Button>
               </div>
-              {project.paysOnline && (
+              {task.submission.reviewBy && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-dim">
+                  <p>Accepted automatically on {formatDate(task.submission.reviewBy)} if you don&apos;t reply.</p>
+                  {!task.submission.extended && (
+                    <button type="button" onClick={() => act(task.id, "extend")} className="underline underline-offset-4 hover:text-lilac">
+                      Take {project.reviewExtraDays} more days
+                    </button>
+                  )}
+                </div>
+              )}
+              {needsFunding(project, task) && (
                 <p className="text-sm text-dim">Payments are in test mode. No real money moves.</p>
               )}
             </div>
@@ -246,7 +305,7 @@ function ClientProject() {
         {projectStatus === "open" && approved === 0 && (
           <ConfirmButton
             label="Delete project"
-            question="Delete this project? This cannot be undone."
+            question={held ? "Delete this project and refund the money? This cannot be undone." : "Delete this project? This cannot be undone."}
             confirmLabel="Delete"
             onConfirm={() => leaveWith(`/projects/${id}`, "DELETE")}
           />
@@ -254,7 +313,7 @@ function ClientProject() {
         {projectStatus === "assigned" && (
           <ConfirmButton
             label="Remove freelancer and reopen"
-            question="Paid tasks stay paid and the rest reopen for someone else."
+            question="Paid tasks stay paid and the rest reopen for someone else. Held money stays with its task."
             confirmLabel="Remove freelancer"
             onConfirm={() => leaveWith(`/projects/${id}/release`, "PATCH")}
           />

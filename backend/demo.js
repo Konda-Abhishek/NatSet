@@ -4,6 +4,8 @@ const Task = require("./Models/Tasks");
 const Payout = require("./Models/Payout");
 const Message = require("./Models/Message");
 
+const { reviewDays } = require("./config");
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daysAgo = (days) => new Date(Date.now() - days * DAY_MS);
 const dayFromNow = (days) => daysAgo(-days).toISOString().slice(0, 10);
@@ -53,6 +55,7 @@ const PROJECTS = [
         deliverable: "A document with all 20 items",
         price: 8000,
         status: "submitted",
+        held: true,
         daysSince: 1,
         submission: {
           text: "Descriptions and prices for all the breads and cakes, 14 items so far.",
@@ -64,7 +67,7 @@ const PROJECTS = [
           },
         },
       },
-      { title: "Build the site", summary: "Turn the designs into a working website.", scope: "Three pages that work on phones and computers.", inputs: "Approved designs and menu text", deliverable: "A link to the working site", price: 15000, status: "in_progress", daysSince: 2 },
+      { title: "Build the site", summary: "Turn the designs into a working website.", scope: "Three pages that work on phones and computers.", inputs: "Approved designs and menu text", deliverable: "A link to the working site", price: 15000, held: true, status: "in_progress", daysSince: 2 },
       { title: "Add the order form", summary: "Let customers order for pickup.", scope: "A form that emails each order to the bakery.", deliverable: "A working form on the site", price: 9000 },
     ],
     messages: [
@@ -79,7 +82,7 @@ const PROJECTS = [
     posted: 3,
     dueDate: 21,
     tasks: [
-      { title: "Design the template", summary: "A reusable layout with our colours.", deliverable: "An email template", price: 6000 },
+      { title: "Design the template", summary: "A reusable layout with our colours.", deliverable: "An email template", price: 6000, held: true },
       { title: "Write the first four issues", summary: "Short, friendly and about what's fresh.", deliverable: "Four ready-to-send emails", price: 8000 },
     ],
   },
@@ -96,9 +99,17 @@ const PROJECTS = [
 ];
 
 // The steps that would have led to a sample project's current state.
-const historyOf = ({ taken, tasks }) => {
-  if (!taken) return [];
-  const steps = [{ event: "claimed", at: daysAgo(taken) }];
+const historyOf = ({ posted, taken, tasks }) => {
+  const steps = tasks
+    .filter((task) => task.held || task.status)
+    .map((task) => ({
+      event: "funded",
+      task: task.title,
+      amount: task.price,
+      at: daysAgo(taken ? taken - 0.1 : posted - 0.1),
+    }));
+  if (!taken) return steps;
+  steps.push({ event: "claimed", at: daysAgo(taken) });
   for (const { title, price, status, daysSince } of tasks) {
     if (!status) continue;
     const add = (event, days, extra) => steps.push({ event, task: title, at: daysAgo(days), ...extra });
@@ -149,26 +160,29 @@ const createDemo = async () => {
       freelancerId: project.taken && freelancer.id,
       projectStatus: !project.taken ? "open" : project.rating ? "completed" : "assigned",
       history: historyOf(project),
-      tasks: project.tasks.map(({ daysSince, submission, ...task }, i) => ({
+      tasks: project.tasks.map(({ daysSince, held, submission, ...task }, i) => ({
         ...task,
         id: i + 1,
-        submission: submission && { ...submission, submittedAt: daysAgo(daysSince).toISOString() },
+        submission: submission && {
+          ...submission,
+          submittedAt: daysAgo(daysSince).toISOString(),
+          ...(held && { reviewBy: daysAgo(daysSince - reviewDays).toISOString() }),
+        },
       })),
     })),
   );
 
   await Payout.insertMany(
     projects.flatMap((project, p) =>
-      PROJECTS[p].tasks.flatMap(({ status, price, daysSince }, i) =>
-        status === "approved"
+      PROJECTS[p].tasks.flatMap(({ status, held, price, daysSince }, i) =>
+        status === "approved" || held
           ? {
               projectId: project.id,
               taskId: i + 1,
               freelancerId: freelancer.id,
               amount: price,
-              status: "paid",
-              createdAt: daysAgo(daysSince),
-              paidAt: daysAgo(daysSince),
+              status: held ? "held" : "paid",
+              paidAt: held ? undefined : daysAgo(daysSince),
               expiresAt,
             }
           : [],

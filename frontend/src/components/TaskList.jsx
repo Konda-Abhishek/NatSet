@@ -12,7 +12,7 @@ export function Detail({ label, children }) {
 }
 
 // The tasks of a project. `renderAction` adds what this person can do next.
-export default function TaskList({ tasks, showStatus = true, renderAction }) {
+export default function TaskList({ tasks, showStatus = true, isHeld, renderAction }) {
   return (
     <ol className="divide-y border-b">
       {tasks.map((task, i) => {
@@ -46,7 +46,10 @@ export default function TaskList({ tasks, showStatus = true, renderAction }) {
             </div>
             <div className="flex items-center justify-between gap-4 max-sm:order-first sm:flex-col sm:items-end sm:justify-start">
               <span className="text-xl font-medium tabular-nums">{formatMoney(task.price)}</span>
-              {showStatus && <StatusBadge status={task.status} />}
+              <div className="flex flex-col items-end gap-1">
+                {showStatus && <StatusBadge status={task.status} />}
+                {isHeld?.(task) && <span className="text-sm text-dim">Money held</span>}
+              </div>
             </div>
           </li>
         );

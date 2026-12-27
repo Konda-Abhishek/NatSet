@@ -39,6 +39,9 @@ module.exports = {
   loginMaxAttempts: Number(env.LOGIN_MAX_ATTEMPTS) || 10,
   loginWindowMinutes: Number(env.LOGIN_WINDOW_MINUTES) || 15,
   trustProxy: Number(env.TRUST_PROXY) || 0,
+  // How long a client has to review work before it is accepted by itself.
+  reviewDays: Number(env.REVIEW_DAYS) || 7,
+  reviewExtraDays: Number(env.REVIEW_EXTRA_DAYS) || 3,
   razorpayKeyId,
   razorpayKeySecret,
   razorpayBaseUrl: env.RAZORPAY_BASE_URL || "https://api.razorpay.com/v1",

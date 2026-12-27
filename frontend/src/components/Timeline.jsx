@@ -3,6 +3,8 @@ import SideSection from "./SideSection";
 
 const STEPS = {
   posted: { text: () => "Project posted", block: "bg-dim" },
+  funded: { text: (s) => `${formatMoney(s.amount)} set aside for “${s.task}”`, block: "bg-orchid" },
+  refunded: { text: (s) => `${formatMoney(s.amount)} for “${s.task}” refunded`, block: "bg-dim" },
   claimed: { text: () => "A freelancer took the project", block: "bg-violet" },
   in_progress: { text: (s) => `Work started on “${s.task}”`, block: "bg-violet" },
   submitted: { text: (s) => `“${s.task}” submitted`, block: "bg-lilac" },
@@ -11,6 +13,11 @@ const STEPS = {
     text: (s) => `“${s.task}” approved${s.amount ? ` and ${formatMoney(s.amount)} paid` : ""}`,
     block: "bg-leaf",
   },
+  auto_approved: {
+    text: (s) => `“${s.task}” accepted automatically and ${formatMoney(s.amount)} paid`,
+    block: "bg-leaf",
+  },
+  extended: { text: (s) => `Client took more time to review “${s.task}”`, block: "bg-dim" },
   left: { text: () => "The freelancer left the project", block: "bg-alert" },
   removed: { text: () => "The client removed the freelancer", block: "bg-alert" },
   completed: { text: () => "Project completed", block: "bg-leaf" },
@@ -28,7 +35,7 @@ export default function Timeline({ project }) {
 
   return (
     <SideSection title="Activity">
-      <ol className="max-h-96 space-y-4 overflow-y-auto">
+      <ol className="max-h-96 space-y-4 overflow-y-auto pr-3">
         {steps.map((step, i) => (
           <li key={steps.length - i} className="grid grid-cols-[auto_1fr] gap-x-3 sm:grid-cols-[auto_1fr_auto]">
             <span aria-hidden="true" className={`mt-1.5 size-2.5 ${STEPS[step.event].block}`} />

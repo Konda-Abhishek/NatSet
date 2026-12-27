@@ -215,7 +215,7 @@ const STEPS = [
     id: "approve",
     name: "Approve",
     title: "Approve each task as it's delivered",
-    text: "Pay for each task when you approve the work. If something is off, send it back with a note and the freelancer picks it up again.",
+    text: "Set the money aside before a task starts, and release it when you approve the work. If something is off, send it back with a note and the freelancer picks it up again.",
     color: "bg-grape",
     Example: ApproveCard,
   },

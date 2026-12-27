@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../api";
+import { heldTotal, moneyOf, needsFunding } from "../funding";
 import { formatDate, formatMoney, sumPrices } from "../format";
 import ProjectMessages from "../components/ProjectMessages";
 import CalendarButton from "../components/CalendarButton";
@@ -80,13 +81,28 @@ function FreelancerExecution() {
     .filter((p) => p.status === "paid")
     .reduce((sum, p) => sum + p.amount, 0);
 
+  const held = heldTotal(project);
+
   const renderAction = (task) => {
     if (task.status === "approved") return <ReceiptLink project={project} task={task} />;
-    if (task.status === "not_started" || task.status === "rejected")
+    if (task.status === "not_started" || task.status === "rejected") {
+      if (needsFunding(project, task) || moneyOf(project, task) === "refunding")
+        return (
+          <p className="text-sm text-dim">
+            You can start once the client sets aside {formatMoney(task.price)} for this task.
+          </p>
+        );
       return (
         <Button small onClick={() => handleTaskAction(task.id, "in_progress")}>
           {task.status === "rejected" ? "Resume task" : "Start task"}
         </Button>
+      );
+    }
+    if (task.status === "submitted" && task.submission.reviewBy)
+      return (
+        <p className="text-sm text-dim">
+          Accepted automatically on {formatDate(task.submission.reviewBy)} if the client doesn&apos;t reply.
+        </p>
       );
     if (task.status !== "in_progress") return null;
     return (
@@ -123,12 +139,12 @@ function FreelancerExecution() {
       <StatGrid
         cells={[
           ["Approved", `${approved} of ${tasks.length}`, "tasks"],
-          ["Earned", formatMoney(earned), `of ${formatMoney(sumPrices(tasks))}`],
+          ["Earned", formatMoney(earned), `of ${formatMoney(sumPrices(tasks))}${held ? `, ${formatMoney(held)} held` : ""}`],
           ["Due", formatDate(project.dueDate), <CalendarButton key="calendar" project={project} />],
         ]}
       />
       <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
-      <TaskList tasks={tasks} renderAction={renderAction} />
+      <TaskList tasks={tasks} isHeld={(task) => moneyOf(project, task) === "held"} renderAction={renderAction} />
       <ProjectMessages projectId={id} otherName="Client" />
       <Timeline project={project} />
       {projectStatus === "assigned" && (

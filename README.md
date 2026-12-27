@@ -1,6 +1,6 @@
 # NatSet
 
-A two-sided freelance marketplace. A client describes a goal and a budget, a local Ollama model splits it into priced tasks, and the client edits the plan before saving it. A freelancer claims the project and works through the tasks. The client pays for each submission to approve it, or sends it back.
+A two-sided freelance marketplace. A client describes a goal and a budget, a local Ollama model splits it into priced tasks, and the client edits the plan before saving it. A freelancer claims the project and works through the tasks. The client sets the money for a task aside before it starts, then approves the work to release it, or sends it back.
 
 Payments go through Razorpay in test mode, so no real money moves. Without Razorpay keys, approving a task only records its payout.
 
@@ -53,6 +53,8 @@ npm run dev              # http://localhost:5173
 | `RAZORPAY_KEY_ID` | backend | Razorpay **test** key, starting with `rzp_test_`. Live keys are refused. Leave both keys empty to only record payouts |
 | `RAZORPAY_KEY_SECRET` | backend | The secret that comes with that key |
 | `PAYMENT_CURRENCY` | backend | Currency Razorpay charges in, default `INR`. Keep it the same as `VITE_CURRENCY` |
+| `REVIEW_DAYS` | backend | Days a client has to review funded work, default `7` |
+| `REVIEW_EXTRA_DAYS` | backend | Extra days a client can take once, default `3` |
 | `VITE_API_URL` | frontend | API address. Defaults to `http://localhost:3001` in development and to the same site once built |
 | `VITE_CURRENCY` | frontend | Currency code for prices, default `INR` |
 | `VITE_LEARN_MORE_URL` | frontend | Where the homepage's Learn More button goes |
@@ -72,11 +74,13 @@ Enter the secrets only on Render, never in this repository. A free site sleeps a
 
 `not_started` → `in_progress` → `submitted` → `approved` or `rejected`
 
-The freelancer starts and submits, and the client pays to approve or rejects with a note. The freelancer can resume a rejected task. A project completes when all its tasks are approved, and the client can then rate the freelancer.
+The client sets the money aside, the freelancer starts and submits, and the client approves or rejects with a note. The freelancer can resume a rejected task. A project completes when all its tasks are approved, and the client can then rate the freelancer.
 
+- A task with a price can only start once its money is held. The client can get it back until the task starts, and deleting a project refunds everything held.
+- If the client doesn't review submitted work in 7 days, it is accepted and the money is released. The client can take 3 more days, once. The free server sleeps, so this happens the next time either person opens NatSet.
 - When work is submitted, the AI compares the freelancer's note with the task and tells the client what is covered and what may be missing. It cannot open links and never approves or rejects anything.
 - The client can delete a project nobody has claimed, unless it has paid tasks.
-- Either side can end a claimed project. Paid tasks stay paid and the rest reopen for another freelancer. The client must review submitted tasks first.
+- Either side can end a claimed project. Paid tasks stay paid, held money stays with its task, and the rest reopen for another freelancer. The client must review submitted tasks first.
 - The client and the current freelancer can message each other on the project page.
 - Every step is listed under Activity on the project page, and each paid task has a receipt to print or save as a PDF.
 - A client can repeat an earlier project as a new plan, and a freelancer can save open projects for later.

@@ -57,6 +57,20 @@ const findPayment = async (orderId) => {
   }
 };
 
+// Refunds a payment in full. Safe to repeat: it looks before and after.
+const refund = async (paymentId) => {
+  const isRefunded = async () => {
+    const { status, amount, amount_refunded } = await call(`/payments/${paymentId}`);
+    return status === "refunded" || (amount > 0 && amount_refunded >= amount);
+  };
+  if (await isRefunded()) return;
+  try {
+    await call(`/payments/${paymentId}/refund`, {});
+  } catch (err) {
+    if (!(await isRefunded())) throw err;
+  }
+};
+
 const isSignatureValid = (orderId, paymentId, signature) => {
   const expected = crypto
     .createHmac("sha256", config.razorpayKeySecret)
@@ -66,4 +80,4 @@ const isSignatureValid = (orderId, paymentId, signature) => {
   return given.length === expected.length && crypto.timingSafeEqual(given, expected);
 };
 
-module.exports = { needsPayment, toUnits, createOrder, findPayment, isSignatureValid };
+module.exports = { needsPayment, toUnits, createOrder, findPayment, refund, isSignatureValid };

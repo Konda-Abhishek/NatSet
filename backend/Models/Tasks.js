@@ -23,6 +23,9 @@ const taskSchema = new mongoose.Schema({
         text: String,
         link: String,
         submittedAt: String,
+        // Accepted by itself after this, once the money is held.
+        reviewBy: String,
+        extended: Boolean,
         note: String,
         // What the AI made of it: advice for the client, never a decision.
         check: {

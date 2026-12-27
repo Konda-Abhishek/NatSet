@@ -3,6 +3,7 @@ const Task = require("../Models/Tasks.js");
 const Payout = require("../Models/Payout.js");
 const Message = require("../Models/Message.js");
 const User = require("../Models/User.js");
+const { acceptOverdue, refundAll } = require("../escrow");
 
 const CHART_MONTHS = 6;
 
@@ -25,6 +26,7 @@ const byMonth = (payouts) => {
 const getStats = async (req, res) => {
   const isClient = req.user.role === "client";
   try {
+    await acceptOverdue(isClient ? { clientId: req.user._id } : { freelancerId: req.user._id });
     const projects = await Task.find(
       isClient ? { clientId: req.user._id } : { freelancerId: req.user._id },
       "projectStatus tasks.status",
@@ -81,12 +83,22 @@ const getReceipt = async (req, res) => {
 const deleteProject = async (req, res) => {
   const { id } = req.params;
   try {
-    const project = await Task.findOneAndDelete({
+    const deletable = {
       _id: id,
       clientId: req.user._id,
       projectStatus: "open",
       "tasks.status": { $ne: "approved" },
-    });
+    };
+    const found = await Task.findOne(deletable);
+    try {
+      if (found) await refundAll(found);
+    } catch (err) {
+      console.error("A refund failed:", err.message);
+      return res.status(502).json({
+        error: "The money held for this project couldn't be refunded, so it wasn't deleted. Please try again.",
+      });
+    }
+    const project = found && (await Task.findOneAndDelete(deletable));
     if (project) {
       await Message.deleteMany({ projectId: id });
       return res.json({ success: true });
