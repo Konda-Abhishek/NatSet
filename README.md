@@ -1,8 +1,8 @@
 # NatSet
 
-A two-sided freelance marketplace. A client describes a goal and a budget, a local Ollama model splits it into priced tasks, and the client edits the plan before saving it. A freelancer claims the project and works through the tasks. The client approves or rejects each submission, and approving a task records its payout.
+A two-sided freelance marketplace. A client describes a goal and a budget, a local Ollama model splits it into priced tasks, and the client edits the plan before saving it. A freelancer claims the project and works through the tasks. The client pays for each submission to approve it, or sends it back.
 
-Payouts are a simulated ledger. No real money moves.
+Payments go through Razorpay in test mode, so no real money moves. Without Razorpay keys, approving a task only records its payout.
 
 ## Stack
 
@@ -46,8 +46,11 @@ npm run dev              # http://localhost:5173
 | `LOGIN_WINDOW_MINUTES` | backend | How long a blocked login waits, default `15` |
 | `TRUST_PROXY` | backend | Number of proxies in front of the API, default `0`. Set it when hosting behind one |
 | `PAGE_SIZE` | backend | Projects per page for freelancers, default `12` |
+| `RAZORPAY_KEY_ID` | backend | Razorpay **test** key, starting with `rzp_test_`. Live keys are refused. Leave both keys empty to only record payouts |
+| `RAZORPAY_KEY_SECRET` | backend | The secret that comes with that key |
+| `PAYMENT_CURRENCY` | backend | Currency Razorpay charges in, default `INR`. Keep it the same as `VITE_CURRENCY` |
 | `VITE_API_URL` | frontend | API address. Defaults to `http://localhost:3001` in development and to the same site once built |
-| `VITE_CURRENCY` | frontend | Currency code for prices, default `USD` |
+| `VITE_CURRENCY` | frontend | Currency code for prices, default `INR` |
 | `VITE_LEARN_MORE_URL` | frontend | Where the homepage's Learn More button goes |
 
 ## Put it online for free
@@ -56,7 +59,8 @@ npm run dev              # http://localhost:5173
 
 1. **Database:** create a free cluster on MongoDB Atlas and a database user with a long random password. Render has no fixed address on its free plan, so allow access from anywhere (`0.0.0.0/0`) under Network Access. Copy the connection string and put a database name such as `natset` before the `?`.
 2. **AI key:** create an API key on Groq's free plan.
-3. **Host:** on Render choose New > Blueprint, pick this repository, and enter `MONGO_CONN` and `AI_API_KEY` when asked. `JWT_SECRET` is generated for you.
+3. **Payments:** switch the Razorpay dashboard to Test Mode and generate a test key.
+4. **Host:** on Render choose New > Blueprint, pick this repository, and enter `MONGO_CONN`, `AI_API_KEY`, `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` when asked. `JWT_SECRET` is generated for you.
 
 Enter the secrets only on Render, never in this repository. A free site sleeps after 15 minutes without visitors and takes about a minute to wake up.
 
@@ -64,7 +68,7 @@ Enter the secrets only on Render, never in this repository. A free site sleeps a
 
 `not_started` → `in_progress` → `submitted` → `approved` or `rejected`
 
-The freelancer starts and submits, and the client approves or rejects with a note. The freelancer can resume a rejected task. A project completes when all its tasks are approved, and the client can then rate the freelancer.
+The freelancer starts and submits, and the client pays to approve or rejects with a note. The freelancer can resume a rejected task. A project completes when all its tasks are approved, and the client can then rate the freelancer.
 
 - The client can delete a project nobody has claimed, unless it has paid tasks.
 - Either side can end a claimed project. Paid tasks stay paid and the rest reopen for another freelancer. The client must review submitted tasks first.

@@ -1,7 +1,8 @@
 const joi = require("joi");
 const Task = require("../Models/Tasks.js");
 const Payout = require("../Models/Payout.js");
-const { pageSize } = require("../config");
+const razorpay = require("../razorpay");
+const { pageSize, razorpayKeyId } = require("../config");
 
 // Who may move a task to each status, and from where.
 const TRANSITIONS = {
@@ -24,11 +25,19 @@ const statusSchema = joi.object({
 
 const withPayouts = async (project) => ({
   ...project.toObject(),
+  paysOnline: Boolean(razorpayKeyId),
   payouts: await Payout.find(
     { projectId: project.id },
     "taskId amount status -_id",
   ),
 });
+
+const completeIfDone = async (project) =>
+  (await Task.findOneAndUpdate(
+    { _id: project.id, tasks: { $not: { $elemMatch: { status: { $ne: "approved" } } } } },
+    { projectStatus: "completed" },
+    { returnDocument: "after" },
+  )) || project;
 
 const isParticipant = (project, user) =>
   project.clientId === user._id || project.freelancerId === user._id;
@@ -87,6 +96,19 @@ const updateTaskStatus = async (req, res) => {
       return res.status(400).json({ error: "Add a note or a link to your work" });
     }
 
+    if (status === "approved" && razorpay.needsPayment(task.price)) {
+      return res.status(402).json({ error: "Pay for this task to approve it" });
+    }
+    if (status === "rejected") {
+      // Work that was already paid for cannot be sent back.
+      const payout = await Payout.findOne({ projectId: id, taskId });
+      if (payout?.orderId && (await razorpay.findPayment(payout.orderId))) {
+        return res.status(409).json({
+          error: "This task is already paid for. Press Pay to finish approving it.",
+        });
+      }
+    }
+
     const changes = { "tasks.$.status": status };
     if (status === "submitted") {
       changes["tasks.$.submission"] = {
@@ -135,12 +157,7 @@ const updateTaskStatus = async (req, res) => {
           freelancerId: existing.freelancerId,
         },
       );
-      const finished = await Task.findOneAndUpdate(
-        { _id: id, tasks: { $not: { $elemMatch: { status: { $ne: "approved" } } } } },
-        { projectStatus: "completed" },
-        { returnDocument: "after" },
-      );
-      project = finished || project;
+      project = await completeIfDone(project);
     }
     res.json(await withPayouts(project));
   } catch (err) {
@@ -260,4 +277,4 @@ const assignProject = async (req, res) => {
   }
 };
 
-module.exports = { getAllTasks, getTaskById, updateTaskStatus, assignProject, getAvailableTasks, getMyProjects };
+module.exports = { withPayouts, completeIfDone, getAllTasks, getTaskById, updateTaskStatus, assignProject, getAvailableTasks, getMyProjects };

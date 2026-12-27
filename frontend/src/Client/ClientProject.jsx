@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../api";
+import { openCheckout } from "../checkout";
 import { formatDate, formatMoney, sumPrices } from "../format";
 import ProjectMessages from "../components/ProjectMessages";
 import { StatGrid } from "../components/StatCards";
@@ -22,6 +23,7 @@ function ClientProject() {
   const [freelancer, setFreelancer] = useState(null);
   const [error, setError] = useState("");
   const [notes, setNotes] = useState({});
+  const [isPaying, setIsPaying] = useState(false);
 
   useEffect(() => {
     async function fetchProject() {
@@ -50,6 +52,25 @@ function ClientProject() {
       );
     } catch (error) {
       setError(error.message);
+    }
+  };
+
+  const payForTask = async (taskId) => {
+    const path = `/projects/${id}/tasks/${taskId}/payment`;
+    setError("");
+    setIsPaying(true);
+    try {
+      let result = await apiFetch(path, { method: "POST" });
+      if (result.order) {
+        const payment = await openCheckout(result.order);
+        if (!payment) return;
+        result = await apiFetch(`${path}/confirm`, { method: "POST", body: payment });
+      }
+      setProject(result.project);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setIsPaying(false);
     }
   };
 
@@ -152,18 +173,27 @@ function ClientProject() {
                 />
               </label>
               <div className="flex gap-2">
-                <Button small onClick={() => reviewTask(task.id, "approved")}>
-                  Approve
-                </Button>
+                {project.paysOnline && task.price >= 1 ? (
+                  <Button small disabled={isPaying} onClick={() => payForTask(task.id)}>
+                    Pay {formatMoney(task.price)} and approve
+                  </Button>
+                ) : (
+                  <Button small onClick={() => reviewTask(task.id, "approved")}>
+                    Approve
+                  </Button>
+                )}
                 <Button
                   variant="secondary"
                   small
-                  disabled={!notes[task.id]?.trim()}
+                  disabled={isPaying || !notes[task.id]?.trim()}
                   onClick={() => reviewTask(task.id, "rejected")}
                 >
                   Send back
                 </Button>
               </div>
+              {project.paysOnline && (
+                <p className="text-sm text-dim">Payments are in test mode. No real money moves.</p>
+              )}
             </div>
           )
         }

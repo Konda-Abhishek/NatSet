@@ -13,14 +13,14 @@ const LEARN_MORE_URL =
   import.meta.env.VITE_LEARN_MORE_URL ||
   "https://github.com/Konda-Abhishek/NatSet";
 
-const BLOCK_VALUE = 10;
+const BLOCK_VALUE = 1000;
 const EXAMPLE_GOAL = "Launch a website for my bakery";
 const EXAMPLE_TASKS = [
-  { id: 1, title: "Design the pages", price: 120, color: "bg-lilac", status: "approved" },
-  { id: 2, title: "Write the menu", price: 80, color: "bg-orchid", status: "approved" },
-  { id: 3, title: "Build the site", price: 150, color: "bg-violet", status: "submitted" },
-  { id: 4, title: "Add order form", price: 90, color: "bg-grape", status: "in_progress" },
-  { id: 5, title: "Put it online", price: 60, color: "bg-plum", status: "not_started" },
+  { id: 1, title: "Design the pages", price: 12000, color: "bg-lilac", status: "approved" },
+  { id: 2, title: "Write the menu", price: 8000, color: "bg-orchid", status: "approved" },
+  { id: 3, title: "Build the site", price: 15000, color: "bg-violet", status: "submitted" },
+  { id: 4, title: "Add order form", price: 9000, color: "bg-grape", status: "in_progress" },
+  { id: 5, title: "Put it online", price: 6000, color: "bg-plum", status: "not_started" },
 ];
 const EXAMPLE_BUDGET = sumPrices(EXAMPLE_TASKS);
 
@@ -44,10 +44,10 @@ function BudgetBlocks() {
         {EXAMPLE_TASKS.map((task) => (
           <li
             key={task.id}
-            className="min-w-0 px-1.5 py-4 sm:px-4"
+            className="min-w-0 px-1.5 py-4 sm:px-4 max-sm:px-0"
             style={{ width: `${(task.price / EXAMPLE_BUDGET) * 100}%` }}
           >
-            <p className="font-medium tabular-nums max-sm:text-center max-sm:text-sm">{formatMoney(task.price)}</p>
+            <p className="font-medium tabular-nums max-sm:text-center max-sm:text-[0.6875rem]">{formatMoney(task.price)}</p>
             <p className="mt-0.5 text-sm text-dim max-sm:sr-only">{task.title}</p>
           </li>
         ))}
@@ -159,7 +159,7 @@ function ApproveCard({ playing }) {
         </span>
         <span className={`border px-3.5 py-2 font-medium ${isApproved ? "opacity-40" : ""}`}>Send back</span>
         <span className="ml-auto text-lg font-medium text-leaf tabular-nums">
-          {isApproved && `${formatMoney(150)} paid`}
+          {isApproved && `${formatMoney(EXAMPLE_TASKS[2].price)} paid`}
         </span>
       </div>
     </Card>
@@ -214,7 +214,7 @@ const STEPS = [
     id: "approve",
     name: "Approve",
     title: "Approve each task as it's delivered",
-    text: "Approve the work and its payment is recorded. If something is off, send it back with a note and the freelancer picks it up again.",
+    text: "Pay for each task when you approve the work. If something is off, send it back with a note and the freelancer picks it up again.",
     color: "bg-grape",
     Example: ApproveCard,
   },

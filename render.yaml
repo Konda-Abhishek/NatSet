@@ -15,6 +15,10 @@ services:
         sync: false
       - key: AI_API_KEY
         sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
       - key: AI_BASE_URL
         value: https://api.groq.com/openai/v1
       - key: AI_MODEL

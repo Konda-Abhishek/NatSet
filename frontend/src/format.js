@@ -1,6 +1,6 @@
 const money = new Intl.NumberFormat(undefined, {
   style: "currency",
-  currency: import.meta.env.VITE_CURRENCY || "USD",
+  currency: import.meta.env.VITE_CURRENCY || "INR",
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 });

@@ -8,6 +8,16 @@ if (missing.length > 0) {
   throw new Error(`Set ${missing.join(" and ")} in backend/.env`);
 }
 
+// Payments are for show, so only Razorpay's test keys are ever accepted.
+const razorpayKeyId = (env.RAZORPAY_KEY_ID || "").trim();
+const razorpayKeySecret = (env.RAZORPAY_KEY_SECRET || "").trim();
+if (Boolean(razorpayKeyId) !== Boolean(razorpayKeySecret)) {
+  throw new Error("Set both RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET, or neither");
+}
+if (razorpayKeyId && !razorpayKeyId.startsWith("rzp_test_")) {
+  throw new Error("RAZORPAY_KEY_ID must be a test key, starting with rzp_test_");
+}
+
 module.exports = {
   mongoUrl: env.MONGO_CONN,
   jwtSecret: env.JWT_SECRET,
@@ -26,5 +36,9 @@ module.exports = {
   loginMaxAttempts: Number(env.LOGIN_MAX_ATTEMPTS) || 10,
   loginWindowMinutes: Number(env.LOGIN_WINDOW_MINUTES) || 15,
   trustProxy: Number(env.TRUST_PROXY) || 0,
+  razorpayKeyId,
+  razorpayKeySecret,
+  razorpayBaseUrl: env.RAZORPAY_BASE_URL || "https://api.razorpay.com/v1",
+  paymentCurrency: env.PAYMENT_CURRENCY || "INR",
   pageSize: Number(env.PAGE_SIZE) || 12,
 };
