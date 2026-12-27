@@ -27,5 +27,10 @@ const UserSchema = new Schema({
   expiresAt: { type: Date, expires: 0 },
 });
 
+// Compares text without looking at capital letters.
+const ANY_CASE = { locale: "en", strength: 2 };
+UserSchema.index({ email: 1 }, { name: "email_any_case", collation: ANY_CASE });
+UserSchema.statics.ANY_CASE = ANY_CASE;
+
 const UserModel = mongoose.model("users", UserSchema);
 module.exports = UserModel;

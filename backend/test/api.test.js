@@ -318,6 +318,44 @@ test("releasing keeps paid work and pays the next freelancer for the rest", asyn
   assert.equal((await as(client, "get", `/projects/${id}`)).body.projectStatus, "completed");
 });
 
+test("capital letters in an email don't make a second account", async () => {
+  const password = "test-pass-123";
+  const signUp = (email) =>
+    as(null, "post", "/auth/signup", { name: "Capital", email, password, role: "client" });
+  const logIn = (email, pass = password) =>
+    as(null, "post", "/auth/login", { email, password: pass });
+
+  assert.equal((await signUp("Capital@Example.com")).status, 201);
+  assert.equal((await signUp("capital@example.com")).status, 409);
+  assert.equal((await signUp("CAPITAL@example.com")).status, 409);
+  for (const email of ["capital@example.com", "Capital@Example.com"]) {
+    const { status, body } = await logIn(email);
+    assert.equal(status, 200, email);
+    assert.equal(body.email, "capital@example.com");
+  }
+  assert.equal((await logIn("capital@example.com", "wrong-pass-123")).status, 401);
+});
+
+test("accounts saved with capitals before still work, even two that clash", async () => {
+  const users = mongoose.connection.collection("users");
+  const add = async (email, name) => {
+    await as(null, "post", "/auth/signup", {
+      name, email: `${name}@example.com`, password: `pass-${name}`, role: "client",
+    });
+    await users.updateOne({ email: `${name}@example.com` }, { $set: { email } });
+  };
+  const logIn = (email, name) =>
+    as(null, "post", "/auth/login", { email, password: `pass-${name}` });
+
+  await add("Older@Example.com", "olderone");
+  assert.equal((await logIn("Older@Example.com", "olderone")).status, 200);
+  assert.equal((await logIn("older@example.com", "olderone")).status, 200);
+
+  await add("older@example.com", "oldertwo");
+  assert.equal((await logIn("Older@Example.com", "olderone")).body.name, "olderone");
+  assert.equal((await logIn("older@example.com", "oldertwo")).body.name, "oldertwo");
+});
+
 test("ratings need a finished project and feed the freelancer's average", async () => {
   const ids = [];
   for (const rating of [5, 4]) {

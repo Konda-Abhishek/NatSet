@@ -8,6 +8,11 @@ const { jwtSecret, jwtExpiresIn } = require("../config");
 // Compared against when the email is unknown, so both cases take as long.
 const UNKNOWN_USER_HASH = bcrypt.hashSync("no such user", 10);
 
+// Accounts whose email differs at most in capital letters. New emails are saved
+// in lowercase, but older accounts may still have capitals.
+const findByEmail = (email) =>
+  UserModel.find({ email }).collation(UserModel.ANY_CASE);
+
 // What the browser needs to stay signed in as this user.
 const openSession = (user) => ({
   message: "Login successful",
@@ -27,10 +32,10 @@ const openSession = (user) => ({
 
 const signup = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, password, role } = req.body;
+    const email = req.body.email.toLowerCase();
 
-    const user = await UserModel.findOne({ email });
-    if (user) {
+    if ((await findByEmail(email)).length > 0) {
       return res.status(409).json({
         message: "User exists already, please login!",
         success: false,
@@ -59,7 +64,13 @@ const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const user = await UserModel.findOne({ email });
+    // The exact spelling comes first, so two older accounts that differ only in
+    // capitals can both still log in.
+    const matches = await findByEmail(email);
+    const user =
+      matches.find((match) => match.email === email) ||
+      matches.find((match) => match.email === email.toLowerCase()) ||
+      matches[0];
 
     const isMatch = await bcrypt.compare(
       password,
