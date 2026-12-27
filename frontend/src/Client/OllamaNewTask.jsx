@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { apiFetch } from "../api";
+import GoalQuestions, { GOAL_LIMIT } from "../components/GoalQuestions";
 import { Button, ErrorText, Loading, PageHeader } from "../components/ui";
 import { formatMoney, sumPrices } from "../format";
 
@@ -8,11 +9,13 @@ const BLOCKS = ["bg-lilac", "bg-orchid", "bg-violet", "bg-grape", "bg-plum"];
 
 export default function OllamaNewTask() {
   const navigate = useNavigate();
-  const [goal, setGoal] = useState("");
-  const [budget, setBudget] = useState("");
+  // Set when an earlier project is being repeated.
+  const repeat = useLocation().state?.repeat;
+  const [goal, setGoal] = useState(repeat?.prompt || "");
+  const [budget, setBudget] = useState(repeat ? sumPrices(repeat.tasks) : "");
   const [taskCount, setTaskCount] = useState("");
   const [loading, setLoading] = useState(false);
-  const [plan, setPlan] = useState(null);
+  const [plan, setPlan] = useState(repeat || null);
   const [error, setError] = useState("");
   const planRef = useRef(null);
   const hasPlan = Boolean(plan);
@@ -85,12 +88,14 @@ export default function OllamaNewTask() {
               name="goal"
               rows={3}
               required
+              maxLength={GOAL_LIMIT}
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
               placeholder="Launch a website for my bakery with a menu and an order form"
               className="field resize-y sm:text-base"
             />
           </label>
+          {!locked && <GoalQuestions goal={goal} onChange={setGoal} />}
           <label>
             <span className="label">Budget</span>
             <input name="budget" type="number" min="1" step="any" required value={budget} onChange={(e) => setBudget(e.target.value)} className="field tabular-nums" />
@@ -111,7 +116,7 @@ export default function OllamaNewTask() {
       {loading && <Loading label="Splitting your budget into tasks. This can take a minute." />}
 
       {plan && (
-        <section ref={planRef} className="scroll-mt-28 sm:scroll-mt-14">
+        <section ref={planRef} className="scroll-mt-28 md:scroll-mt-14">
           <div className="border-b px-5 py-10 sm:px-10">
             <label>
               <span className="label">Project title</span>

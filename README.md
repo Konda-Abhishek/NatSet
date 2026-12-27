@@ -4,6 +4,8 @@ A two-sided freelance marketplace. A client describes a goal and a budget, a loc
 
 Payments go through Razorpay in test mode, so no real money moves. Without Razorpay keys, approving a task only records its payout.
 
+**Try it:** press "Try the demo" on the homepage or login page. It opens private sample projects without an account, lets you switch between the client and the freelancer, and is deleted after a day.
+
 ## Stack
 
 - `frontend/`: React, Vite, Tailwind CSS, React Router
@@ -38,8 +40,8 @@ npm run dev              # http://localhost:5173
 | `AI_API_KEY` | backend | Key for a hosted AI service. Leave empty for Ollama |
 | `AI_MODEL` | backend | Model that writes the plan, default `llama2` |
 | `AI_TIMEOUT_MS` | backend | How long to wait for the model, default `180000` |
-| `AI_PLANS_PER_USER` | backend | Plans per client per day with a hosted AI, default `5` |
-| `AI_PLANS_PER_DAY` | backend | Plans per day for the whole site with a hosted AI, default `50` |
+| `AI_PLANS_PER_USER` | backend | Plans per client per day with a hosted AI, default `5`. Questions about goals have their own count with the same limit |
+| `AI_PLANS_PER_DAY` | backend | The same for the whole site, default `50`. Demos share half of it |
 | `AI_CHECKS_PER_USER` | backend | Submission checks per person per day with a hosted AI, default `10` |
 | `AI_CHECKS_PER_DAY` | backend | Submission checks per day for the whole site with a hosted AI, default `50`. `0` turns them off |
 | `DEFAULT_TASKS` | backend | Tasks per plan when the client doesn't choose, default `5` |
@@ -76,6 +78,9 @@ The freelancer starts and submits, and the client pays to approve or rejects wit
 - The client can delete a project nobody has claimed, unless it has paid tasks.
 - Either side can end a claimed project. Paid tasks stay paid and the rest reopen for another freelancer. The client must review submitted tasks first.
 - The client and the current freelancer can message each other on the project page.
+- Every step is listed under Activity on the project page, and each paid task has a receipt to print or save as a PDF.
+- A client can repeat an earlier project as a new plan, and a freelancer can save open projects for later.
+- Before planning, a client can let the AI ask up to 3 questions about a vague goal.
 
 ## Checks
 

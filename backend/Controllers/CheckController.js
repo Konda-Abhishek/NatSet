@@ -18,7 +18,7 @@ const checkSubmission = async (req, res) => {
       return res.status(409).json({ error: "There is nothing to check" });
     }
     if (!task.submission.check) {
-      const limit = await checkWork(id, task, req.user._id);
+      const limit = await checkWork(id, task, req.user);
       if (limit) {
         return res.status(429).json({
           error: "Today's AI checks are used up. You can still review the work yourself.",

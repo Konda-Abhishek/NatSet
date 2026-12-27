@@ -3,8 +3,11 @@ import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../api";
 import { formatDate, formatMoney, sumPrices } from "../format";
 import ProjectMessages from "../components/ProjectMessages";
+import CalendarButton from "../components/CalendarButton";
+import ReceiptLink from "../components/ReceiptLink";
 import { StatGrid } from "../components/StatCards";
 import TaskList from "../components/TaskList";
+import Timeline from "../components/Timeline";
 import {
   Button,
   ConfirmButton,
@@ -78,6 +81,7 @@ function FreelancerExecution() {
     .reduce((sum, p) => sum + p.amount, 0);
 
   const renderAction = (task) => {
+    if (task.status === "approved") return <ReceiptLink project={project} task={task} />;
     if (task.status === "not_started" || task.status === "rejected")
       return (
         <Button small onClick={() => handleTaskAction(task.id, "in_progress")}>
@@ -113,19 +117,20 @@ function FreelancerExecution() {
         title={project.title}
         action={<StatusBadge status={projectStatus} kind="project" />}
       >
-        <p className="[overflow-wrap:anywhere]">{project.prompt}</p>
+        <p className="whitespace-pre-line [overflow-wrap:anywhere]">{project.prompt}</p>
       </PageHeader>
       <ProgressBlocks tasks={tasks} className="h-3 gap-px" />
       <StatGrid
         cells={[
           ["Approved", `${approved} of ${tasks.length}`, "tasks"],
           ["Earned", formatMoney(earned), `of ${formatMoney(sumPrices(tasks))}`],
-          ["Due", formatDate(project.dueDate)],
+          ["Due", formatDate(project.dueDate), <CalendarButton key="calendar" project={project} />],
         ]}
       />
       <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
       <TaskList tasks={tasks} renderAction={renderAction} />
       <ProjectMessages projectId={id} otherName="Client" />
+      <Timeline project={project} />
       {projectStatus === "assigned" && (
         <div className="px-5 py-8 sm:px-10">
           <ConfirmButton

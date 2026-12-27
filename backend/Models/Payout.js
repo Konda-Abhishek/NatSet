@@ -12,6 +12,8 @@ const payoutSchema = new mongoose.Schema({
   paidAt: Date,
   orderId: String,
   paymentId: String,
+  // Only set in demos, which the database deletes when they expire.
+  expiresAt: { type: Date, expires: 0 },
 });
 
 payoutSchema.index({ projectId: 1, taskId: 1 }, { unique: true });

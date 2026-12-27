@@ -354,7 +354,9 @@ test("messages stay between the client and the current freelancer", async () => 
 test("stats count only the user's own projects", async () => {
   const empty = await createUser("freshclient", "client");
   await createProject(empty);
-  assert.deepEqual((await as(empty, "get", "/projects/stats")).body, {
+  const { months, ...stats } = (await as(empty, "get", "/projects/stats")).body;
+  assert.ok(months.every((m) => m.amount === 0));
+  assert.deepEqual(stats, {
     open: 1, active: 0, completed: 0, awaitingReview: 0, paid: 0,
   });
 });

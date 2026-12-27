@@ -4,7 +4,7 @@ import { FOLDER, LAPTOP } from "../components/pixels";
 import ProjectList from "../components/ProjectList";
 import { Button, EmptyState, ErrorText, Loading, PageHeader } from "../components/ui";
 
-const NO_FILTERS = { q: "", min: "", max: "", sort: "newest" };
+const NO_FILTERS = { q: "", min: "", max: "", sort: "newest", saved: false };
 const TYPING_PAUSE_MS = 300;
 
 function FreelancerProject({ mine = false }) {
@@ -55,7 +55,7 @@ function FreelancerProject({ mine = false }) {
     setFilters({ ...filters, [e.target.name]: e.target.value });
     setPage(1);
   };
-  const isFiltered = Boolean(filters.q || filters.min || filters.max);
+  const isFiltered = Boolean(filters.q || filters.min || filters.max || filters.saved);
 
   const count = (amount, name) => `${amount} ${name}${amount === 1 ? "" : "s"}`;
 
@@ -70,7 +70,7 @@ function FreelancerProject({ mine = false }) {
       </PageHeader>
 
       {!mine && (
-        <div className="grid grid-cols-2 gap-3 border-b px-5 py-6 sm:px-10 md:grid-cols-[1fr_9rem_9rem_12rem]">
+        <div className="grid grid-cols-2 gap-3 border-b px-5 py-6 sm:px-10 md:grid-cols-[1fr_8rem_8rem_11rem_auto]">
           <input name="q" value={filters.q} onChange={changeFilter} placeholder="Search projects" aria-label="Search projects" className="field col-span-2 md:col-span-1" />
           <input name="min" type="number" min="0" value={filters.min} onChange={changeFilter} placeholder="Min value" aria-label="Minimum value" className="field" />
           <input name="max" type="number" min="0" value={filters.max} onChange={changeFilter} placeholder="Max value" aria-label="Maximum value" className="field" />
@@ -79,6 +79,15 @@ function FreelancerProject({ mine = false }) {
             <option value="highest">Highest value</option>
             <option value="due">Due soonest</option>
           </select>
+          <label className="field col-span-2 flex cursor-pointer items-center gap-2.5 md:col-span-1">
+            <input
+              type="checkbox"
+              checked={filters.saved}
+              onChange={(e) => { setFilters({ ...filters, saved: e.target.checked }); setPage(1); }}
+              className="size-4 accent-violet"
+            />
+            Saved only
+          </label>
         </div>
       )}
       <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
@@ -106,7 +115,9 @@ function FreelancerProject({ mine = false }) {
             }
           >
             {isFiltered
-              ? "Try a different search or value range."
+              ? filters.saved
+                ? "Projects you save show up here until someone takes them."
+                : "Try a different search or value range."
               : "New projects show up here as soon as clients post them."}
           </EmptyState>
         ))}

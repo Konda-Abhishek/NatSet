@@ -9,6 +9,8 @@ import ClientDashboard from "./Client/ClientDashboard";
 import OllamaNewTask from "./Client/OllamaNewTask";
 import ClientProject from "./Client/ClientProject";
 import ClientProjects from "./Client/ClientProjects";
+import Account from "./Account";
+import Receipt from "./Receipt";
 import FreelancerLayout from "./Freelancer/FreelancerLayout";
 import FreelancerDashboard from "./Freelancer/FreelancerDashboard";
 import ProtectedRoute from "./ProtectedRoute";
@@ -39,6 +41,7 @@ export default function App() {
           <Route path="messages" element={<Navigate to="/client/new" replace />} />
           <Route path="projects" element={<ClientProjects />} />
           <Route path="projects/:id" element={<ClientProject />} />
+          <Route path="account" element={<Account />} />
         </Route>
 
         <Route
@@ -54,7 +57,17 @@ export default function App() {
           <Route path="mine" element={<FreelancerProject mine key="mine" />} />
           <Route path="projects/:id" element={<FreelancerView />} />
           <Route path="execution/:id" element={<FreelancerExecution />} />
+          <Route path="account" element={<Account />} />
         </Route>
+
+        <Route
+          path="/receipt/:id/:taskId"
+          element={
+            <ProtectedRoute>
+              <Receipt />
+            </ProtectedRoute>
+          }
+        />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

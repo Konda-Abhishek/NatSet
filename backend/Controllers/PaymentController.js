@@ -25,17 +25,20 @@ const findPayable = async (req, res) => {
 };
 
 // Records a payment Razorpay has confirmed. Safe to run more than once.
-const settle = async ({ projectId, taskId }, payment) => {
+const settle = async ({ projectId, taskId }, { title, price }, payment) => {
   await Payout.updateOne(
     { projectId, taskId, status: "pending" },
     { status: "paid", paidAt: new Date(), paymentId: payment.id },
   );
   const project = await Task.findOneAndUpdate(
-    { _id: projectId, "tasks.id": taskId },
-    { $set: { "tasks.$.status": "approved" } },
+    { _id: projectId, tasks: { $elemMatch: { id: taskId, status: { $ne: "approved" } } } },
+    {
+      $set: { "tasks.$.status": "approved" },
+      $push: { history: { event: "approved", task: title, amount: price } },
+    },
     { returnDocument: "after" },
   );
-  return withPayouts(await completeIfDone(project));
+  return withPayouts(await completeIfDone(project || (await Task.findById(projectId))));
 };
 
 // Answers with an order for the browser to pay, or with the finished project
@@ -54,12 +57,12 @@ const startPayment = async (req, res) => {
 
     let payout = await Payout.findOneAndUpdate(
       key,
-      { freelancerId: project.freelancerId, $setOnInsert: { amount: task.price } },
+      { freelancerId: project.freelancerId, $setOnInsert: { amount: task.price, expiresAt: project.expiresAt } },
       { upsert: true, returnDocument: "after" },
     );
     if (payout.orderId) {
       const payment = await razorpay.findPayment(payout.orderId);
-      if (payment) return res.json({ project: await settle(key, payment) });
+      if (payment) return res.json({ project: await settle(key, task, payment) });
     } else {
       const order = await razorpay.createOrder(
         task.price,
@@ -120,7 +123,7 @@ const confirmPayment = async (req, res) => {
         error: "Razorpay has not confirmed this payment yet. Try again in a minute; you won't be charged twice.",
       });
     }
-    res.json({ project: await settle(found.key, payment) });
+    res.json({ project: await settle(found.key, found.task, payment) });
   } catch (err) {
     console.error("Confirming a payment failed:", err.message);
     res.status(502).json({

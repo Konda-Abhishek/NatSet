@@ -2,6 +2,25 @@ const joi = require("joi");
 const Task = require("../Models/Tasks.js");
 const Payout = require("../Models/Payout.js");
 const Message = require("../Models/Message.js");
+const User = require("../Models/User.js");
+
+const CHART_MONTHS = 6;
+
+// Totals for each of the last months, oldest first.
+const byMonth = (payouts) => {
+  const now = new Date();
+  return Array.from({ length: CHART_MONTHS }, (_, i) => {
+    const month = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (CHART_MONTHS - 1 - i), 1),
+    )
+      .toISOString()
+      .slice(0, 7);
+    const amount = payouts
+      .filter((p) => p.paidAt?.toISOString().startsWith(month))
+      .reduce((sum, p) => sum + p.amount, 0);
+    return { month, amount };
+  });
+};
 
 const getStats = async (req, res) => {
   const isClient = req.user.role === "client";
@@ -26,9 +45,36 @@ const getStats = async (req, res) => {
         .flatMap((p) => p.tasks)
         .filter((t) => t.status === "submitted").length,
       paid: payouts.reduce((sum, p) => sum + p.amount, 0),
+      months: byMonth(payouts),
     });
   } catch (err) {
     res.status(500).json({ error: "Failed to load your stats" });
+  }
+};
+
+// Works for a freelancer who has since left: the payout names who was paid.
+const getReceipt = async (req, res) => {
+  const { id, taskId } = req.params;
+  try {
+    const project = await Task.findById(id);
+    const task = project?.tasks.find((t) => t.id === Number(taskId));
+    const payout = task && (await Payout.findOne({ projectId: id, taskId: task.id, status: "paid" }));
+    if (!payout || ![project.clientId, payout.freelancerId].includes(req.user._id)) {
+      return res.status(404).json({ error: "There is no receipt here" });
+    }
+    const nameOf = async (userId) => (await User.findById(userId, "name"))?.name || "Unknown";
+    res.json({
+      number: payout.id.slice(-8).toUpperCase(),
+      paidAt: payout.paidAt,
+      amount: payout.amount,
+      task: task.title,
+      project: project.title,
+      client: await nameOf(project.clientId),
+      freelancer: await nameOf(payout.freelancerId),
+      paymentId: payout.paymentId,
+    });
+  } catch (err) {
+    res.status(500).json({ error: "Could not load the receipt" });
   }
 };
 
@@ -79,6 +125,7 @@ const releaseProject = async (req, res) => {
       {
         $set: { projectStatus: "open", "tasks.$[task].status": "not_started" },
         $unset: { freelancerId: "", "tasks.$[task].submission": "" },
+        $push: { history: { event: isClient ? "removed" : "left" } },
       },
       {
         arrayFilters: [{ "task.status": { $ne: "approved" } }],
@@ -113,7 +160,14 @@ const rateProject = async (req, res) => {
     if (project.projectStatus !== "completed") {
       return res.status(409).json({ error: "Finish the project before rating" });
     }
-    await Task.updateOne({ _id: project._id }, { rating: value.rating });
+    await Task.updateOne(
+      { _id: project._id },
+      {
+        rating: value.rating,
+        // Changing a rating later is not a new step.
+        ...(!project.rating && { $push: { history: { event: "rated" } } }),
+      },
+    );
     res.json({ rating: value.rating });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -130,14 +184,20 @@ const findThread = async (req, res) => {
   } else if (!project.freelancerId) {
     res.status(409).json({ error: "No freelancer has claimed this project yet" });
   } else {
-    return { projectId: project.id, freelancerId: project.freelancerId };
+    return {
+      projectId: project.id,
+      freelancerId: project.freelancerId,
+      expiresAt: project.expiresAt,
+    };
   }
 };
 
 const getMessages = async (req, res) => {
   try {
     const thread = await findThread(req, res);
-    if (thread) res.json(await Message.find(thread).sort("createdAt"));
+    if (!thread) return;
+    const { projectId, freelancerId } = thread;
+    res.json(await Message.find({ projectId, freelancerId }).sort("createdAt"));
   } catch (err) {
     res.status(500).json({ error: "Failed to load messages" });
   }
@@ -162,4 +222,4 @@ const sendMessage = async (req, res) => {
   }
 };
 
-module.exports = { getStats, deleteProject, releaseProject, rateProject, getMessages, sendMessage };
+module.exports = { getStats, getReceipt, deleteProject, releaseProject, rateProject, getMessages, sendMessage };

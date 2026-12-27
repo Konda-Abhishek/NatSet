@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "../api";
 import { formatMoney } from "../format";
+import PaidChart from "./PaidChart";
 
 function StatCards({ paidLabel, showOpen = false }) {
   const [stats, setStats] = useState(null);
@@ -25,12 +26,15 @@ function StatCards({ paidLabel, showOpen = false }) {
   ];
 
   return (
-    <StatGrid
-      cells={cards.map(([label, value, format]) => [
-        label,
-        value === undefined ? "–" : format ? format(value) : value,
-      ])}
-    />
+    <>
+      <StatGrid
+        cells={cards.map(([label, value, format]) => [
+          label,
+          value === undefined ? "–" : format ? format(value) : value,
+        ])}
+      />
+      {stats && <PaidChart label={paidLabel} months={stats.months} />}
+    </>
   );
 }
 

@@ -49,8 +49,8 @@ const parseCheck = (reply) => {
 
 // Checks a submitted task and stores the result with the submission. Returns
 // whose daily limit was reached, if any.
-const checkWork = async (projectId, task, userId) => {
-  const limit = await countUse("checks", userId, config.aiChecksPerUser, config.aiChecksPerDay);
+const checkWork = async (projectId, task, user) => {
+  const limit = await countUse("checks", user, config.aiChecksPerUser, config.aiChecksPerDay);
   if (limit) return limit;
   const check = parseCheck(await askAI(buildPrompt(task)));
   // Matching the time drops the result if the work was reviewed meanwhile.

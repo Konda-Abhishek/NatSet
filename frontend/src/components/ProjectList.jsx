@@ -19,7 +19,10 @@ export default function ProjectList({ projects, linkTo }) {
             </div>
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-4">
-                <StatusBadge status={project.projectStatus} kind="project" />
+                <span className="flex items-center gap-3">
+                  <StatusBadge status={project.projectStatus} kind="project" />
+                  {project.saved && <span className="text-sm text-lilac">Saved</span>}
+                </span>
                 <span className="font-medium tabular-nums">
                   {formatMoney(project.value ?? sumPrices(project.tasks))}
                 </span>

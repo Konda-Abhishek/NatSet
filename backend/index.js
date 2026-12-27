@@ -12,6 +12,7 @@ const ensureAuthenticated = require("./Middlewares/EnsureAuthenticated");
 const requireRole = require("./Middlewares/RequireRole");
 const aiLimiter = require("./Middlewares/AiLimiter");
 const { generateTasks } = require("./taskGenerator");
+const { askAboutGoal } = require("./goalHelper");
 
 const app = express();
 
@@ -49,7 +50,7 @@ const validateChat = (req, res, next) => {
   next();
 };
 
-app.post("/chat", ensureAuthenticated, requireRole("client"), validateChat, aiLimiter, async (req, res) => {
+app.post("/chat", ensureAuthenticated, requireRole("client"), validateChat, aiLimiter(), async (req, res) => {
   const { goal, budget, taskCount } = req.body;
   try {
     const plan = await generateTasks(goal, budget, taskCount);
@@ -68,6 +69,27 @@ app.post("/chat", ensureAuthenticated, requireRole("client"), validateChat, aiLi
     });
   }
 });
+
+app.post(
+  "/chat/questions",
+  ensureAuthenticated,
+  requireRole("client"),
+  (req, res, next) => {
+    const { error, value } = chatSchema.extract("goal").validate(req.body?.goal);
+    if (error) return res.status(400).json({ error: "Write your goal first" });
+    req.body = { goal: value };
+    next();
+  },
+  aiLimiter("questions"),
+  async (req, res) => {
+    try {
+      res.json({ questions: await askAboutGoal(req.body.goal) });
+    } catch (err) {
+      console.error("Goal questions failed:", err.message);
+      res.status(503).json({ error: "The AI has no questions right now. You can still create the plan." });
+    }
+  },
+);
 
 // Accepts only real calendar days written as YYYY-MM-DD.
 const isoDay = (value, helpers) => {
@@ -111,6 +133,7 @@ app.post("/save", ensureAuthenticated, requireRole("client"), async (req, res) =
       tasks: value.tasks.map((task, i) => ({ ...task, id: i + 1 })),
       createdAt: new Date().toISOString(),
       clientId: req.user._id,
+      ...(req.user.demo && { demo: req.user.demo, expiresAt: new Date(req.user.exp * 1000) }),
     });
     res.json({ success: true, id: savedTask._id });
   } catch (err) {

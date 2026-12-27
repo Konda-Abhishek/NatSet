@@ -16,7 +16,7 @@ export default function AuthLayout({ title, onSubmit, submitLabel, busy, footer,
             <Button type="submit" arrow disabled={busy} className="mt-8 w-full">
               {submitLabel}
             </Button>
-            <p className="mt-6 text-dim">{footer}</p>
+            <div className="mt-6 text-dim">{footer}</div>
           </form>
         </div>
         <div className="relative hidden md:block">

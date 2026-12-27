@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { API_URL } from "./api";
 import AuthLayout from "./components/AuthLayout";
+import DemoButton from "./components/DemoButton";
+import { startSession } from "./session";
 import { handleError } from "./Utils";
 
 function Login() {
@@ -31,10 +33,7 @@ function Login() {
       });
       const data = await response.json();
       if (!data.success) return handleError(data.message);
-      localStorage.setItem("token", data.jwtToken);
-      localStorage.setItem("loggedInUser", data.name);
-      localStorage.setItem("role", data.role);
-      localStorage.setItem("userId", data._id);
+      startSession(data);
       navigate(`/${data.role}/home`);
     } catch {
       handleError("Couldn't reach NatSet. Please try again.");
@@ -53,6 +52,7 @@ function Login() {
         <>
           No account yet?{" "}
           <Link to="/signup" className="text-paper underline underline-offset-4 hover:text-lilac">Sign up</Link>
+          <DemoButton className="mt-6 w-full" />
         </>
       }
     >

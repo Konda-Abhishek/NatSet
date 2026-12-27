@@ -7,6 +7,8 @@ const messageSchema = new mongoose.Schema({
   senderId: { type: String, required: true },
   text: { type: String, required: true },
   createdAt: { type: Date, default: Date.now },
+  // Only set in demos, which the database deletes when they expire.
+  expiresAt: { type: Date, expires: 0 },
 });
 
 messageSchema.index({ projectId: 1, freelancerId: 1, createdAt: 1 });

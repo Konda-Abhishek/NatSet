@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Brand } from "./components/AppShell";
+import DemoButton from "./components/DemoButton";
 import DeskScene from "./components/DeskScene";
 import { useOnScreen, useSeen, useSteps } from "./components/motionHooks";
 import { LitText, SwapText } from "./components/MovingText";
@@ -322,9 +323,13 @@ export default function MyPage() {
                 <Button to={role ? `/${role}/home` : "/signup"} arrow>
                   {role ? "Open dashboard" : "Get started"}
                 </Button>
-                <Button href="#how" target={undefined} rel={undefined} variant="secondary">
-                  See how it works
-                </Button>
+                {role ? (
+                  <Button href="#how" target={undefined} rel={undefined} variant="secondary">
+                    See how it works
+                  </Button>
+                ) : (
+                  <DemoButton />
+                )}
               </div>
             </div>
             <div className="self-end">

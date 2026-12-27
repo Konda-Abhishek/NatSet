@@ -34,10 +34,12 @@ const addOne = async (key) => {
 
 // Counts one use and says whose daily limit it broke: "user", "site" or neither.
 // Keeps a hosted AI service inside its free plan. Local Ollama has no limit.
-const countUse = async (kind, userId, perUser, perDay) => {
+const countUse = async (kind, user, perUser, perDay) => {
   if (!config.aiApiKey) return null;
   const day = `${new Date().toISOString().slice(0, 10)}${kind}`;
-  if ((await addOne(`${day}|${userId}`)) > perUser) return "user";
+  if ((await addOne(`${day}|${user._id}`)) > perUser) return "user";
+  // Anyone can open a demo, so together they get at most half the allowance.
+  if (user.demo && (await addOne(`${day}|demo`)) > perDay / 2) return "site";
   if ((await addOne(day)) > perDay) return "site";
   return null;
 };

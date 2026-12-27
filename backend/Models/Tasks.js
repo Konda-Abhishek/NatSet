@@ -41,6 +41,16 @@ const taskSchema = new mongoose.Schema({
     enum: ["open", "assigned", "completed"],
     default: "open",
   },
+  // What happened and when. `task` is the title of the task it was about.
+  history: [
+    new mongoose.Schema(
+      { event: String, task: String, amount: Number, at: { type: Date, default: Date.now } },
+      { _id: false },
+    ),
+  ],
+  // Only demo projects have these. Demos never mix with the real site.
+  demo: String,
+  expiresAt: { type: Date, expires: 0 },
 });
 
 module.exports = mongoose.model("Task", taskSchema);

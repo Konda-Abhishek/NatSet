@@ -1,13 +1,12 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { endSession } from "./session";
 
 function Logout() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    ["token", "loggedInUser", "role", "userId"].forEach((key) =>
-      localStorage.removeItem(key),
-    );
+    endSession();
     navigate("/login", { replace: true });
   }, [navigate]);
 

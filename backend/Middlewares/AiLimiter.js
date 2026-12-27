@@ -2,18 +2,19 @@ const { countUse } = require("../ai");
 const config = require("../config");
 
 const LIMIT_MESSAGES = {
-  user: "You have used today's AI plans. Please come back tomorrow.",
-  site: "The site has used today's AI plans. Please come back tomorrow.",
+  user: "You have used today's AI help. Please come back tomorrow.",
+  site: "The site has used today's AI help. Please come back tomorrow.",
 };
 
-const aiLimiter = async (req, res, next) => {
+// Each kind of use has its own count, with the same limits.
+const aiLimiter = (kind = "") => async (req, res, next) => {
   try {
-    const limit = await countUse("", req.user._id, config.aiPlansPerUser, config.aiPlansPerDay);
+    const limit = await countUse(kind, req.user, config.aiPlansPerUser, config.aiPlansPerDay);
     if (limit) return res.status(429).json({ error: LIMIT_MESSAGES[limit] });
     next();
   } catch (err) {
     console.error("AI limit check failed:", err.message);
-    res.status(503).json({ error: "Task generation is unavailable right now." });
+    res.status(503).json({ error: "The AI is unavailable right now." });
   }
 };
 

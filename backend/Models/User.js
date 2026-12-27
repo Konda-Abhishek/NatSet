@@ -19,7 +19,12 @@ const UserSchema = new Schema({
     type: String,
     enum : ["client" , "freelancer"],
     default : "client"
-  }
+  },
+  // Projects a freelancer saved for later.
+  savedProjects: [String],
+  // Only demo records have these. The database deletes them when they expire.
+  demo: String,
+  expiresAt: { type: Date, expires: 0 },
 });
 
 const UserModel = mongoose.model("users", UserSchema);

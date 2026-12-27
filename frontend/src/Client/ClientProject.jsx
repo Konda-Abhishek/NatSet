@@ -2,10 +2,13 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../api";
 import { openCheckout } from "../checkout";
+import CalendarButton from "../components/CalendarButton";
 import { formatDate, formatMoney, sumPrices } from "../format";
 import ProjectMessages from "../components/ProjectMessages";
+import ReceiptLink from "../components/ReceiptLink";
 import { StatGrid } from "../components/StatCards";
 import TaskList from "../components/TaskList";
+import Timeline from "../components/Timeline";
 import WorkCheck from "../components/WorkCheck";
 import {
   Button,
@@ -16,6 +19,22 @@ import {
   ProgressBlocks,
   StatusBadge,
 } from "../components/ui";
+
+// The same project as a fresh plan, to edit and post again.
+const toPlan = ({ title, prompt, tasks }) => ({
+  title,
+  prompt: prompt || "",
+  dueDate: "",
+  tasks: tasks.map((task, i) => ({
+    id: i + 1,
+    title: task.title,
+    summary: task.summary || "",
+    scope: task.scope || "",
+    inputs: task.inputs || "",
+    deliverable: task.deliverable || "",
+    price: task.price || 0,
+  })),
+});
 
 function ClientProject() {
   const { id } = useParams();
@@ -119,7 +138,7 @@ function ClientProject() {
         title={project.title}
         action={<StatusBadge status={projectStatus} kind="project" />}
       >
-        <p className="[overflow-wrap:anywhere]">{project.prompt}</p>
+        <p className="whitespace-pre-line [overflow-wrap:anywhere]">{project.prompt}</p>
       </PageHeader>
       <ProgressBlocks tasks={tasks} className="h-3 gap-px" />
       <StatGrid
@@ -134,7 +153,11 @@ function ClientProject() {
                 ? `Rated ${freelancer.rating} of 5 (${freelancer.ratingCount})`
                 : "No ratings yet"),
           ],
-          ["Due", formatDate(project.dueDate), `Posted ${formatDate(project.createdAt)}`],
+          [
+            "Due",
+            formatDate(project.dueDate),
+            project.dueDate ? <CalendarButton project={project} /> : `Posted ${formatDate(project.createdAt)}`,
+          ],
         ]}
       />
 
@@ -163,7 +186,9 @@ function ClientProject() {
       <TaskList
         tasks={tasks}
         renderAction={(task) =>
-          task.status === "submitted" && (
+          task.status === "approved" ? (
+            <ReceiptLink project={project} task={task} />
+          ) : task.status === "submitted" && (
             <div className="space-y-4">
               {project.checksWork && (
                 <WorkCheck
@@ -212,8 +237,12 @@ function ClientProject() {
       {project.freelancerId && (
         <ProjectMessages projectId={id} otherName={freelancerName} />
       )}
+      <Timeline project={project} />
 
-      <div className="px-5 py-8 sm:px-10">
+      <div className="flex flex-wrap items-center gap-3 px-5 py-8 sm:px-10">
+        <Button variant="secondary" small to="/client/new" state={{ repeat: toPlan(project) }}>
+          Repeat project
+        </Button>
         {projectStatus === "open" && approved === 0 && (
           <ConfirmButton
             label="Delete project"

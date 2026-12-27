@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { isDemo } from "../session";
+import DemoBar from "./DemoBar";
 import { LOGO } from "./pixels";
 import { Pixels } from "./ui";
 
@@ -16,14 +18,14 @@ export function Brand() {
 }
 
 const CELL =
-  "relative flex h-12 flex-1 items-center justify-center px-4 text-[15px] font-medium whitespace-nowrap transition-colors hover:bg-panel sm:h-14 sm:flex-none sm:border-r sm:px-5";
+  "relative flex h-12 flex-1 items-center justify-center px-4 text-[15px] font-medium whitespace-nowrap transition-colors hover:bg-panel md:h-14 md:flex-none md:border-r md:px-5";
 
 // The frame around every signed-in page.
 export default function AppShell({ links }) {
   const { pathname } = useLocation();
   // A project someone is working on belongs under "My projects".
   const isWorking = pathname.startsWith("/freelancer/execution/");
-  const user = localStorage.getItem("loggedInUser");
+  const account = `/${localStorage.getItem("role")}/account`;
 
   // Braces matter: newer browsers return a promise from scrollTo.
   useEffect(() => {
@@ -32,11 +34,12 @@ export default function AppShell({ links }) {
 
   return (
     <div className="min-h-dvh">
+      {isDemo() && <DemoBar />}
       <header className="sticky top-0 z-20 flex flex-wrap border-b bg-ink">
         <Brand />
         <nav
           aria-label="Main"
-          className="order-last flex w-full divide-x border-t sm:order-none sm:w-auto sm:divide-x-0 sm:border-t-0"
+          className="order-last flex w-full divide-x border-t md:order-none md:w-auto md:divide-x-0 md:border-t-0"
         >
           {links.map(([to, label]) => {
             const isActive =
@@ -57,7 +60,13 @@ export default function AppShell({ links }) {
           })}
         </nav>
         <div className="ml-auto flex h-14 items-center">
-          <span className="hidden max-w-40 truncate px-5 text-[15px] text-dim lg:block">{user}</span>
+          <Link
+            to={account}
+            aria-current={pathname === account ? "page" : undefined}
+            className={`flex h-full items-center border-l px-5 text-[15px] font-medium transition-colors hover:bg-panel ${pathname === account ? "text-paper" : "text-dim"}`}
+          >
+            Account
+          </Link>
           <Link
             to="/logout"
             className="flex h-full items-center border-l px-5 text-[15px] font-medium transition-colors hover:bg-panel"

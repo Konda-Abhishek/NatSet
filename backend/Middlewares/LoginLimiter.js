@@ -15,6 +15,9 @@ const current = (key) => {
   return fresh;
 };
 
+// Counts one more use of a key and returns the total in this window.
+const hit = (key) => (current(key).count += 1);
+
 setInterval(() => {
   for (const [key, entry] of attempts) {
     if (entry.resetAt <= Date.now()) attempts.delete(key);
@@ -22,7 +25,9 @@ setInterval(() => {
 }, WINDOW_MS).unref();
 
 const loginLimiter = (req, res, next) => {
-  const accountKey = `${req.ip}|${req.body.email.toLowerCase()}`;
+  // Changing a password also asks for the current one, so it counts too.
+  const email = req.user?.email || req.body.email;
+  const accountKey = `${req.ip}|${email.toLowerCase()}`;
   const account = current(accountKey);
   const address = current(req.ip);
 
@@ -51,3 +56,4 @@ const loginLimiter = (req, res, next) => {
 };
 
 module.exports = loginLimiter;
+module.exports.hit = hit;

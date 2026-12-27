@@ -110,6 +110,11 @@
   --toastify-color-error: #e0383e;
 }
 
+@media print {
+  html { background: #fff; }
+  * { print-color-adjust: exact; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 1ms !important;

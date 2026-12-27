@@ -34,6 +34,18 @@ function FreelancerView() {
     }
   };
 
+  const toggleSaved = async () => {
+    setError("");
+    try {
+      const { saved } = await apiFetch(`/projects/${id}/save`, {
+        method: project.saved ? "DELETE" : "PUT",
+      });
+      setProject({ ...project, saved });
+    } catch (error) {
+      setError(error.message);
+    }
+  };
+
   if (!project) {
     return error ? (
       <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
@@ -49,9 +61,18 @@ function FreelancerView() {
     <>
       <PageHeader
         title={project.title}
-        action={<Button arrow onClick={handleTakeProject}>Take project</Button>}
+        action={
+          <div className="flex flex-wrap gap-3">
+            <Button arrow onClick={handleTakeProject}>Take project</Button>
+            {project.saved !== undefined && (
+              <Button variant="secondary" onClick={toggleSaved}>
+                {project.saved ? "Remove from saved" : "Save for later"}
+              </Button>
+            )}
+          </div>
+        }
       >
-        <p className="[overflow-wrap:anywhere]">{project.prompt}</p>
+        <p className="whitespace-pre-line [overflow-wrap:anywhere]">{project.prompt}</p>
       </PageHeader>
       <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
       <StatGrid
