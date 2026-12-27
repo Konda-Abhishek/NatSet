@@ -1,7 +1,7 @@
 import { formatMoney } from "../format";
 import { StatusBadge } from "./ui";
 
-function Detail({ label, children }) {
+export function Detail({ label, children }) {
   if (!children) return null;
   return (
     <div className="grid gap-x-6 sm:grid-cols-[7rem_1fr]">

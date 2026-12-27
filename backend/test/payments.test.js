@@ -93,6 +93,7 @@ before(async () => {
     RAZORPAY_KEY_SECRET: SECRET,
     RAZORPAY_BASE_URL: `http://127.0.0.1:${standIn.address().port}`,
     PAYMENT_CURRENCY: "INR",
+    AI_CHECKS_PER_DAY: "0",
   });
   app = require("../index.js");
   razorpay = require("../razorpay");

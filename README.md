@@ -40,6 +40,8 @@ npm run dev              # http://localhost:5173
 | `AI_TIMEOUT_MS` | backend | How long to wait for the model, default `180000` |
 | `AI_PLANS_PER_USER` | backend | Plans per client per day with a hosted AI, default `5` |
 | `AI_PLANS_PER_DAY` | backend | Plans per day for the whole site with a hosted AI, default `50` |
+| `AI_CHECKS_PER_USER` | backend | Submission checks per person per day with a hosted AI, default `10` |
+| `AI_CHECKS_PER_DAY` | backend | Submission checks per day for the whole site with a hosted AI, default `50`. `0` turns them off |
 | `DEFAULT_TASKS` | backend | Tasks per plan when the client doesn't choose, default `5` |
 | `MAX_TASKS` | backend | Most tasks allowed in a project, default `10` |
 | `LOGIN_MAX_ATTEMPTS` | backend | Wrong passwords allowed per account and address, default `10` |
@@ -70,6 +72,7 @@ Enter the secrets only on Render, never in this repository. A free site sleeps a
 
 The freelancer starts and submits, and the client pays to approve or rejects with a note. The freelancer can resume a rejected task. A project completes when all its tasks are approved, and the client can then rate the freelancer.
 
+- When work is submitted, the AI compares the freelancer's note with the task and tells the client what is covered and what may be missing. It cannot open links and never approves or rejects anything.
 - The client can delete a project nobody has claimed, unless it has paid tasks.
 - Either side can end a claimed project. Paid tasks stay paid and the rest reopen for another freelancer. The client must review submitted tasks first.
 - The client and the current freelancer can message each other on the project page.

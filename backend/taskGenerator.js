@@ -1,4 +1,4 @@
-const config = require("./config");
+const { askAI } = require("./ai");
 
 const FIELDS = ["Summary", "Scope", "Inputs", "Deliverable", "Price"];
 
@@ -91,21 +91,7 @@ const parseAIResponse = (reply, goal, budget, count) => {
 };
 
 const generateTasks = async (goal, budget, count) => {
-  const response = await fetch(`${config.aiBaseUrl}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(config.aiApiKey && { Authorization: `Bearer ${config.aiApiKey}` }),
-    },
-    body: JSON.stringify({
-      model: config.aiModel,
-      messages: [{ role: "user", content: buildPrompt(goal, budget, count) }],
-    }),
-    signal: AbortSignal.timeout(config.aiTimeoutMs),
-  });
-  if (!response.ok) throw new Error(`AI service returned ${response.status}`);
-  const aiResponse =
-    (await response.json())?.choices?.[0]?.message?.content || "";
+  const aiResponse = await askAI(buildPrompt(goal, budget, count));
   return { aiResponse, ...parseAIResponse(aiResponse, goal, budget, count) };
 };
 

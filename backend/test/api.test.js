@@ -45,6 +45,7 @@ before(async () => {
   process.env.JWT_SECRET = "test-only-secret";
   process.env.LOGIN_MAX_ATTEMPTS = "5";
   process.env.PAGE_SIZE = "2";
+  process.env.AI_CHECKS_PER_DAY = "0";
   process.env.RAZORPAY_KEY_ID = "";
   process.env.RAZORPAY_KEY_SECRET = "";
   app = require("../index.js");

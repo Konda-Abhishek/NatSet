@@ -98,6 +98,11 @@ function FreelancerExecution() {
         <Button small onClick={() => handleTaskAction(task.id, "submitted")}>
           Submit for review
         </Button>
+        {project.checksWork && (
+          <p className="text-sm text-dim">
+            An AI compares your note with the task to help the client review it, so say what you finished.
+          </p>
+        )}
       </div>
     );
   };

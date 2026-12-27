@@ -2,7 +2,8 @@ const joi = require("joi");
 const Task = require("../Models/Tasks.js");
 const Payout = require("../Models/Payout.js");
 const razorpay = require("../razorpay");
-const { pageSize, razorpayKeyId } = require("../config");
+const { checkWork } = require("../workChecker");
+const { pageSize, razorpayKeyId, aiChecksPerDay } = require("../config");
 
 // Who may move a task to each status, and from where.
 const TRANSITIONS = {
@@ -26,6 +27,7 @@ const statusSchema = joi.object({
 const withPayouts = async (project) => ({
   ...project.toObject(),
   paysOnline: Boolean(razorpayKeyId),
+  checksWork: aiChecksPerDay > 0,
   payouts: await Payout.find(
     { projectId: project.id },
     "taskId amount status -_id",
@@ -160,6 +162,13 @@ const updateTaskStatus = async (req, res) => {
       project = await completeIfDone(project);
     }
     res.json(await withPayouts(project));
+
+    if (status === "submitted" && aiChecksPerDay > 0) {
+      // Runs after the reply, so the freelancer never waits for the AI.
+      checkWork(id, project.tasks.find((t) => t.id === taskId), req.user._id).catch(
+        (err) => console.error("AI check failed:", err.message),
+      );
+    }
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

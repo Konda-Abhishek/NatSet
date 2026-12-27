@@ -24,6 +24,11 @@ const taskSchema = new mongoose.Schema({
         link: String,
         submittedAt: String,
         note: String,
+        // What the AI made of it: advice for the client, never a decision.
+        check: {
+          type: { verdict: String, covered: String, missing: String, note: String },
+          _id: false,
+        },
       },
     },
   ],

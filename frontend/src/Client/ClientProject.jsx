@@ -6,6 +6,7 @@ import { formatDate, formatMoney, sumPrices } from "../format";
 import ProjectMessages from "../components/ProjectMessages";
 import { StatGrid } from "../components/StatCards";
 import TaskList from "../components/TaskList";
+import WorkCheck from "../components/WorkCheck";
 import {
   Button,
   ConfirmButton,
@@ -163,10 +164,19 @@ function ClientProject() {
         tasks={tasks}
         renderAction={(task) =>
           task.status === "submitted" && (
-            <div className="space-y-3">
+            <div className="space-y-4">
+              {project.checksWork && (
+                <WorkCheck
+                  projectId={id}
+                  task={task}
+                  onChecked={setProject}
+                  onUseNote={(note) => setNotes({ ...notes, [task.id]: note })}
+                />
+              )}
               <label className="block">
                 <span className="label">What needs to change? (only to send it back)</span>
-                <input
+                <textarea
+                  rows={3}
                   value={notes[task.id] || ""}
                   onChange={(e) => setNotes({ ...notes, [task.id]: e.target.value })}
                   className="field"

@@ -31,6 +31,9 @@ module.exports = {
   aiTimeoutMs: Number(env.AI_TIMEOUT_MS) || 180000,
   aiPlansPerUser: Number(env.AI_PLANS_PER_USER) || 5,
   aiPlansPerDay: Number(env.AI_PLANS_PER_DAY) || 50,
+  aiChecksPerUser: Number(env.AI_CHECKS_PER_USER) || 10,
+  // 0 turns the checks off.
+  aiChecksPerDay: Number(env.AI_CHECKS_PER_DAY || 50),
   defaultTasks: Number(env.DEFAULT_TASKS) || 5,
   maxTasks: Number(env.MAX_TASKS) || 10,
   loginMaxAttempts: Number(env.LOGIN_MAX_ATTEMPTS) || 10,

@@ -13,6 +13,7 @@ const {
   getMyProjects,
 } = require("../Controllers/TaskController.js");
 const { startPayment, confirmPayment } = require("../Controllers/PaymentController.js");
+const { checkSubmission } = require("../Controllers/CheckController.js");
 const {
   getStats,
   deleteProject,
@@ -37,6 +38,7 @@ router.get("/", requireRole("client"), getAllTasks);
 router.get("/:id", getTaskById);
 router.patch("/:id/assign", requireRole("freelancer"), assignProject);
 router.patch("/:id", updateTaskStatus);
+router.post("/:id/tasks/:taskId/check", requireRole("client"), checkSubmission);
 router.post("/:id/tasks/:taskId/payment", requireRole("client"), startPayment);
 router.post("/:id/tasks/:taskId/payment/confirm", requireRole("client"), confirmPayment);
 router.patch("/:id/release", releaseProject);
