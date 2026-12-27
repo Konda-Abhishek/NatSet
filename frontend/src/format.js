@@ -32,3 +32,6 @@ export const TASK_STATUS = {
 
 export const sumPrices = (tasks) =>
   tasks.reduce((sum, task) => sum + (Number(task.price) || 0), 0);
+
+export const ratingText = (user) =>
+  user.rating ? `Rated ${user.rating} of 5 (${user.ratingCount})` : "No ratings yet";

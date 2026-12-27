@@ -2,11 +2,12 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../api";
 import { heldTotal, moneyOf, needsFunding } from "../funding";
-import { formatDate, formatMoney, sumPrices } from "../format";
+import { formatDate, formatMoney, sumPrices, ratingText } from "../format";
 import ProjectMessages from "../components/ProjectMessages";
 import CalendarButton from "../components/CalendarButton";
 import ReceiptLink from "../components/ReceiptLink";
 import { StatGrid } from "../components/StatCards";
+import ProjectReviews from "../components/ProjectReviews";
 import TaskList from "../components/TaskList";
 import Timeline from "../components/Timeline";
 import {
@@ -23,13 +24,16 @@ function FreelancerExecution() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [project, setProject] = useState(null);
+  const [client, setClient] = useState(null);
   const [error, setError] = useState("");
   const [work, setWork] = useState({});
 
   useEffect(() => {
     async function fetchProject() {
       try {
-        setProject(await apiFetch(`/projects/${id}`));
+        const data = await apiFetch(`/projects/${id}`);
+        setProject(data);
+        setClient(await apiFetch(`/auth/users/${data.clientId}`));
       } catch (error) {
         console.error("Failed to fetch project:", error);
         setError(error.message);
@@ -140,12 +144,16 @@ function FreelancerExecution() {
         cells={[
           ["Approved", `${approved} of ${tasks.length}`, "tasks"],
           ["Earned", formatMoney(earned), `of ${formatMoney(sumPrices(tasks))}${held ? `, ${formatMoney(held)} held` : ""}`],
+          ["Client", client?.name || "–", client && ratingText(client)],
           ["Due", formatDate(project.dueDate), <CalendarButton key="calendar" project={project} />],
         ]}
       />
       <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
+      {projectStatus === "completed" && (
+        <ProjectReviews projectId={id} otherName={client?.name || "the client"} />
+      )}
       <TaskList tasks={tasks} isHeld={(task) => moneyOf(project, task) === "held"} renderAction={renderAction} />
-      <ProjectMessages projectId={id} otherName="Client" />
+      <ProjectMessages projectId={id} otherName={client?.name || "Client"} />
       <Timeline project={project} />
       {projectStatus === "assigned" && (
         <div className="px-5 py-8 sm:px-10">

@@ -3,7 +3,7 @@ import { apiFetch } from "../api";
 import { formatMoney } from "../format";
 import PaidChart from "./PaidChart";
 
-function StatCards({ paidLabel, showOpen = false }) {
+function StatCards({ paidLabel, showOpen = false, showRating = false }) {
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
@@ -23,6 +23,9 @@ function StatCards({ paidLabel, showOpen = false }) {
     ["Tasks awaiting review", stats?.awaitingReview],
     ["Completed", stats?.completed],
     [paidLabel, stats?.paid, formatMoney],
+    ...(showRating
+      ? [["Your rating", stats && (stats.rating ? `${stats.rating} of 5` : "None yet")]]
+      : []),
   ];
 
   return (

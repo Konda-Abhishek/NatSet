@@ -82,7 +82,8 @@ test("every project route rejects a missing or bad token", async () => {
     ["get", "/projects/stats"],
     ["delete", `/projects/${id}`],
     ["patch", `/projects/${id}/release`],
-    ["patch", `/projects/${id}/rating`],
+    ["get", `/projects/${id}/reviews`],
+    ["put", `/projects/${id}/reviews`],
     ["get", `/projects/${id}/messages`],
     ["post", `/projects/${id}/messages`],
     ["get", `/auth/users/${client.id}`],
@@ -322,14 +323,15 @@ test("ratings need a finished project and feed the freelancer's average", async 
   for (const rating of [5, 4]) {
     const id = await createProject();
     await as(otherFreelancer, "patch", `/projects/${id}/assign`);
-    assert.equal((await as(client, "patch", `/projects/${id}/rating`, { rating })).status, 409);
+    assert.equal((await as(client, "put", `/projects/${id}/reviews`, { rating })).status, 409);
     await finishTask(otherFreelancer, id, 1);
     await finishTask(otherFreelancer, id, 2);
-    assert.equal((await as(client, "patch", `/projects/${id}/rating`, { rating })).status, 200);
+    assert.equal((await as(client, "put", `/projects/${id}/reviews`, { rating })).status, 200);
+    assert.equal((await as(otherFreelancer, "put", `/projects/${id}/reviews`, { rating: 5 })).status, 200);
     ids.push(id);
   }
-  assert.equal((await as(otherClient, "patch", `/projects/${ids[0]}/rating`, { rating: 1 })).status, 403);
-  assert.equal((await as(client, "patch", `/projects/${ids[0]}/rating`, { rating: 6 })).status, 400);
+  assert.equal((await as(otherClient, "put", `/projects/${ids[0]}/reviews`, { rating: 1 })).status, 403);
+  assert.equal((await as(client, "put", `/projects/${ids[0]}/reviews`, { rating: 6 })).status, 400);
   const { body } = await as(client, "get", `/auth/users/${otherFreelancer.id}`);
   assert.equal(body.rating, 4.5);
   assert.equal(body.ratingCount, 2);
@@ -354,8 +356,10 @@ test("messages stay between the client and the current freelancer", async () => 
 test("stats count only the user's own projects", async () => {
   const empty = await createUser("freshclient", "client");
   await createProject(empty);
-  const { months, ...stats } = (await as(empty, "get", "/projects/stats")).body;
+  const { months, rating, ratingCount, ...stats } = (await as(empty, "get", "/projects/stats")).body;
   assert.ok(months.every((m) => m.amount === 0));
+  assert.equal(rating, null);
+  assert.equal(ratingCount, 0);
   assert.deepEqual(stats, {
     open: 1, active: 0, completed: 0, awaitingReview: 0, paid: 0,
   });

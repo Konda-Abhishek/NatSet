@@ -12,7 +12,7 @@ const dayFromNow = (days) => daysAgo(-days).toISOString().slice(0, 10);
 
 const approved = (task, daysSince, text) => ({ ...task, status: "approved", daysSince, submission: { text } });
 
-// `taken`, `daysSince` and the numbers in `messages` are how many days ago
+// `taken`, `daysSince`, `days` and the numbers in `messages` are how many days ago
 // something happened.
 const PROJECTS = [
   {
@@ -20,7 +20,8 @@ const PROJECTS = [
     prompt: "Design a simple logo for my coffee cart that also works on paper cups.",
     posted: 100,
     taken: 98,
-    rating: 5,
+    clientReview: { rating: 5, text: "Clear ideas, fast, and the logo looks great on the cups.", days: 63 },
+    freelancerReview: { rating: 5, text: "Maya knew what she wanted and replied the same day.", days: 62 },
     tasks: [
       approved({ title: "Sketch three ideas", summary: "Three rough directions to choose from.", deliverable: "One page with three sketches", price: 4000 }, 92, "Three sketches: a cup, a wheel and a plain wordmark."),
       approved({ title: "Finish the chosen logo", summary: "Clean artwork of the chosen sketch.", deliverable: "SVG and PNG files", price: 7000 }, 64, "Final wheel logo in colour and in black."),
@@ -32,10 +33,11 @@ const PROJECTS = [
     prompt: "Photograph and edit 12 dishes for our online menu.",
     posted: 45,
     taken: 44,
-    rating: 4,
+    // Maya hasn't reviewed yet, so Arjun's stays hidden until she does.
+    freelancerReview: { rating: 4, text: "Friendly and quick to pay. The dish list changed once.", days: 5 },
     tasks: [
       approved({ title: "Take the photos", summary: "Twelve dishes in daylight on a plain background.", deliverable: "12 original photos", price: 9000 }, 36, "All 12 dishes, two angles each."),
-      approved({ title: "Edit and resize", summary: "Matching colours, sized for the web.", deliverable: "12 edited JPG files", price: 5000 }, 31, "12 edited photos, 1600 pixels wide."),
+      approved({ title: "Edit and resize", summary: "Matching colours, sized for the web.", deliverable: "12 edited JPG files", price: 5000 }, 6, "12 edited photos, 1600 pixels wide."),
     ],
     messages: [],
   },
@@ -98,6 +100,9 @@ const PROJECTS = [
   },
 ];
 
+const isDone = ({ tasks }) => tasks.every((task) => task.status === "approved");
+const written = ({ text, days }) => ({ text, at: daysAgo(days) });
+
 // The steps that would have led to a sample project's current state.
 const historyOf = ({ posted, taken, tasks }) => {
   const steps = tasks
@@ -122,7 +127,7 @@ const historyOf = ({ posted, taken, tasks }) => {
     }
   }
   steps.sort((a, b) => a.at - b.at);
-  if (tasks.every((task) => task.status === "approved")) {
+  if (isDone({ tasks })) {
     steps.push({ event: "completed", at: steps.at(-1).at });
   }
   return steps;
@@ -155,10 +160,18 @@ const createDemo = async () => {
       prompt: project.prompt,
       createdAt: daysAgo(project.posted).toISOString(),
       dueDate: project.dueDate ? dayFromNow(project.dueDate) : "",
-      rating: project.rating,
+      rating: project.clientReview?.rating,
+      clientReview: project.clientReview && written(project.clientReview),
+      freelancerReview: project.freelancerReview && {
+        rating: project.freelancerReview.rating,
+        ...written(project.freelancerReview),
+      },
+      reviewsCloseAt: isDone(project)
+        ? daysAgo(Math.min(...project.tasks.map((task) => task.daysSince)) - 14)
+        : undefined,
       clientId: client.id,
       freelancerId: project.taken && freelancer.id,
-      projectStatus: !project.taken ? "open" : project.rating ? "completed" : "assigned",
+      projectStatus: !project.taken ? "open" : isDone(project) ? "completed" : "assigned",
       history: historyOf(project),
       tasks: project.tasks.map(({ daysSince, held, submission, ...task }, i) => ({
         ...task,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "./api";
 import SideSection from "./components/SideSection";
+import UserReviews from "./components/UserReviews";
 import { Button, ErrorText, Loading, PageHeader } from "./components/ui";
 import { isDemo } from "./session";
 import { handleSuccess } from "./Utils";
@@ -36,6 +37,7 @@ const NO_PASSWORDS = { currentPassword: "", newPassword: "" };
 
 export default function Account() {
   const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [name, setName] = useState("");
   const [passwords, setPasswords] = useState(NO_PASSWORDS);
   const [error, setError] = useState("");
@@ -44,6 +46,7 @@ export default function Account() {
     async function fetchUser() {
       try {
         const data = await apiFetch("/auth/me");
+        setProfile(await apiFetch(`/auth/users/${localStorage.getItem("userId")}`));
         setUser(data);
         setName(data.name);
       } catch (error) {
@@ -75,6 +78,13 @@ export default function Account() {
       </PageHeader>
       <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
       {!user && !error && <Loading label="Loading your account" />}
+      {profile && (
+        <UserReviews
+          user={profile}
+          title="Your reviews"
+          empty="Written reviews show up here after a finished project, once you've both reviewed each other."
+        />
+      )}
       {user && (
         <SideSection title="Name" hint="Shown to the people you work with.">
           <SaveForm label="Save name" onSave={saveName}>

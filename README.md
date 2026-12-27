@@ -74,7 +74,7 @@ Enter the secrets only on Render, never in this repository. A free site sleeps a
 
 `not_started` → `in_progress` → `submitted` → `approved` or `rejected`
 
-The client sets the money aside, the freelancer starts and submits, and the client approves or rejects with a note. The freelancer can resume a rejected task. A project completes when all its tasks are approved, and the client can then rate the freelancer.
+The client sets the money aside, the freelancer starts and submits, and the client approves or rejects with a note. The freelancer can resume a rejected task. A project completes when all its tasks are approved, and both sides can then review each other.
 
 - A task with a price can only start once its money is held. The client can get it back until the task starts, and deleting a project refunds everything held.
 - If the client doesn't review submitted work in 7 days, it is accepted and the money is released. The client can take 3 more days, once. The free server sleeps, so this happens the next time either person opens NatSet.
@@ -83,6 +83,7 @@ The client sets the money aside, the freelancer starts and submits, and the clie
 - Either side can end a claimed project. Paid tasks stay paid, held money stays with its task, and the rest reopen for another freelancer. The client must review submitted tasks first.
 - The client and the current freelancer can message each other on the project page.
 - Every step is listed under Activity on the project page, and each paid task has a receipt to print or save as a PDF.
+- Reviews are 1 to 5 with an optional comment. Both stay hidden until each side has written one or 14 days pass, so neither can answer a bad review with another. Averages only count public reviews.
 - A client can repeat an earlier project as a new plan, and a freelancer can save open projects for later.
 - Before planning, a client can let the AI ask up to 3 questions about a vague goal.
 

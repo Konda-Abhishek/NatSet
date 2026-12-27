@@ -28,7 +28,7 @@ export default function FreelancerDashboard() {
         title={`Hello, ${localStorage.getItem("loggedInUser") || "there"}`}
         action={projects?.length > 0 && <Button to="/freelancer/projects" arrow>Find work</Button>}
       />
-      <StatCards paidLabel="Earned" />
+      <StatCards paidLabel="Earned" showRating />
       <h2 className="border-b px-5 py-6 text-2xl font-medium tracking-tight sm:px-10">Current projects</h2>
       <ErrorText className="m-5 sm:m-10">{error}</ErrorText>
       {!projects && !error && <Loading label="Loading projects" />}

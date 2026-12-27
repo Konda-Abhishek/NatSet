@@ -21,7 +21,8 @@ const STEPS = {
   left: { text: () => "The freelancer left the project", block: "bg-alert" },
   removed: { text: () => "The client removed the freelancer", block: "bg-alert" },
   completed: { text: () => "Project completed", block: "bg-leaf" },
-  rated: { text: () => "The client rated the work", block: "bg-leaf" },
+  freelancer_rated: { text: () => "The freelancer left a review", block: "bg-leaf" },
+  rated: { text: () => "The client left a review", block: "bg-leaf" },
 };
 
 // Everything that happened on a project, newest first.

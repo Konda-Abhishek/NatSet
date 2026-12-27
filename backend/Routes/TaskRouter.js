@@ -16,12 +16,12 @@ const {
 } = require("../Controllers/TaskController.js");
 const { startPayment, confirmPayment, refundPayment, extendReview } = require("../Controllers/PaymentController.js");
 const { checkSubmission } = require("../Controllers/CheckController.js");
+const { getReviews, reviewProject } = require("../Controllers/ReviewController.js");
 const {
   getStats,
   getReceipt,
   deleteProject,
   releaseProject,
-  rateProject,
   getMessages,
   sendMessage,
 } = require("../Controllers/ProjectController.js");
@@ -50,7 +50,8 @@ router.post("/:id/tasks/:taskId/payment/confirm", requireRole("client"), confirm
 router.post("/:id/tasks/:taskId/refund", requireRole("client"), refundPayment);
 router.post("/:id/tasks/:taskId/extend", requireRole("client"), extendReview);
 router.patch("/:id/release", releaseProject);
-router.patch("/:id/rating", requireRole("client"), rateProject);
+router.get("/:id/reviews", getReviews);
+router.put("/:id/reviews", reviewProject);
 router.delete("/:id", requireRole("client"), deleteProject);
 router.get("/:id/messages", getMessages);
 router.post("/:id/messages", sendMessage);

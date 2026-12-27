@@ -4,6 +4,7 @@ const Payout = require("../Models/Payout.js");
 const Message = require("../Models/Message.js");
 const User = require("../Models/User.js");
 const { acceptOverdue, refundAll } = require("../escrow");
+const { reviewsOf } = require("../reviews");
 
 const CHART_MONTHS = 6;
 
@@ -37,6 +38,7 @@ const getStats = async (req, res) => {
         ? { projectId: { $in: projects.map((p) => p.id) } }
         : { freelancerId: req.user._id }),
     });
+    const { rating, ratingCount } = await reviewsOf(req.user);
     const count = (status) =>
       projects.filter((p) => p.projectStatus === status).length;
     res.json({
@@ -48,6 +50,8 @@ const getStats = async (req, res) => {
         .filter((t) => t.status === "submitted").length,
       paid: payouts.reduce((sum, p) => sum + p.amount, 0),
       months: byMonth(payouts),
+      rating,
+      ratingCount,
     });
   } catch (err) {
     res.status(500).json({ error: "Failed to load your stats" });
@@ -158,34 +162,6 @@ const releaseProject = async (req, res) => {
   }
 };
 
-const rateProject = async (req, res) => {
-  const { error, value } = joi
-    .object({ rating: joi.number().integer().min(1).max(5).required() })
-    .validate(req.body ?? {});
-  if (error) return res.status(400).json({ error: error.message });
-  try {
-    const project = await Task.findById(req.params.id);
-    if (!project) return res.status(404).json({ error: "Project not found" });
-    if (project.clientId !== req.user._id) {
-      return res.status(403).json({ error: "This is not your project" });
-    }
-    if (project.projectStatus !== "completed") {
-      return res.status(409).json({ error: "Finish the project before rating" });
-    }
-    await Task.updateOne(
-      { _id: project._id },
-      {
-        rating: value.rating,
-        // Changing a rating later is not a new step.
-        ...(!project.rating && { $push: { history: { event: "rated" } } }),
-      },
-    );
-    res.json({ rating: value.rating });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
 // Loads the project for a message route, or sends the error itself.
 const findThread = async (req, res) => {
   const project = await Task.findById(req.params.id);
@@ -234,4 +210,4 @@ const sendMessage = async (req, res) => {
   }
 };
 
-module.exports = { getStats, getReceipt, deleteProject, releaseProject, rateProject, getMessages, sendMessage };
+module.exports = { getStats, getReceipt, deleteProject, releaseProject, getMessages, sendMessage };

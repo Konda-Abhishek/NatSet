@@ -3,20 +3,24 @@ import { useParams, useNavigate } from "react-router-dom";
 import { apiFetch } from "../api";
 import { StatGrid } from "../components/StatCards";
 import TaskList from "../components/TaskList";
+import UserReviews from "../components/UserReviews";
 import { Button, ErrorText, Loading, PageHeader } from "../components/ui";
 import { moneyOf } from "../funding";
-import { formatDate, formatMoney, sumPrices } from "../format";
+import { formatDate, formatMoney, sumPrices, ratingText } from "../format";
 
 function FreelancerView() {
   const navigate = useNavigate();
   const { id } = useParams();
   const [project, setProject] = useState(null);
+  const [client, setClient] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     async function fetchProject() {
       try {
-        setProject(await apiFetch(`/projects/${id}`));
+        const data = await apiFetch(`/projects/${id}`);
+        setProject(data);
+        setClient(await apiFetch(`/auth/users/${data.clientId}`));
       } catch (error) {
         console.error("Failed to fetch project:", error);
         setError(error.message);
@@ -80,6 +84,7 @@ function FreelancerView() {
         cells={[
           ["Value", formatMoney(sumPrices(remaining))],
           ["Tasks to do", remaining.length],
+          ["Client", client?.name || "–", client && ratingText(client)],
           ["Due", formatDate(project.dueDate)],
         ]}
       />
@@ -88,6 +93,9 @@ function FreelancerView() {
         isHeld={(task) => moneyOf(project, task) === "held"}
         showStatus={remaining.length < project.tasks.length}
       />
+      {client?.reviews.length > 0 && (
+        <UserReviews user={client} title={`About ${client.name}`} />
+      )}
     </>
   );
 }

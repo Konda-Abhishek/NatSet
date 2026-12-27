@@ -1,5 +1,6 @@
 const config = require("./config");
 const razorpay = require("./razorpay");
+const { reviewsClose } = require("./reviews");
 const Task = require("./Models/Tasks.js");
 const Payout = require("./Models/Payout.js");
 
@@ -17,7 +18,11 @@ const completeIfDone = async (project) =>
       projectStatus: { $ne: "completed" },
       tasks: { $not: { $elemMatch: { status: { $ne: "approved" } } } },
     },
-    { projectStatus: "completed", $push: { history: { event: "completed" } } },
+    {
+      projectStatus: "completed",
+      reviewsCloseAt: reviewsClose(),
+      $push: { history: { event: "completed" } },
+    },
     { returnDocument: "after" },
   )) || project;
 

@@ -4,10 +4,11 @@ import { apiFetch } from "../api";
 import { openCheckout } from "../checkout";
 import CalendarButton from "../components/CalendarButton";
 import { heldTotal, moneyOf, needsFunding } from "../funding";
-import { formatDate, formatMoney, sumPrices } from "../format";
+import { formatDate, formatMoney, sumPrices, ratingText } from "../format";
 import ProjectMessages from "../components/ProjectMessages";
 import ReceiptLink from "../components/ReceiptLink";
 import { StatGrid } from "../components/StatCards";
+import ProjectReviews from "../components/ProjectReviews";
 import TaskList from "../components/TaskList";
 import Timeline from "../components/Timeline";
 import WorkCheck from "../components/WorkCheck";
@@ -107,24 +108,19 @@ function ClientProject() {
     }
   };
 
+  // A second review makes the first one count, so the average may change.
+  const fetchFreelancer = async () => {
+    try {
+      setFreelancer(await apiFetch(`/auth/users/${project.freelancerId}`));
+    } catch (error) {
+      console.error("Failed to refresh the freelancer:", error);
+    }
+  };
+
   const leaveWith = async (path, method) => {
     try {
       await apiFetch(path, { method });
       navigate("/client/projects");
-    } catch (error) {
-      setError(error.message);
-    }
-  };
-
-  const handleRate = async (rating) => {
-    setError("");
-    try {
-      await apiFetch(`/projects/${id}/rating`, {
-        method: "PATCH",
-        body: { rating },
-      });
-      setProject({ ...project, rating });
-      setFreelancer(await apiFetch(`/auth/users/${project.freelancerId}`));
     } catch (error) {
       setError(error.message);
     }
@@ -195,9 +191,7 @@ function ClientProject() {
             "Freelancer",
             freelancer?.name || (project.freelancerId ? "–" : "None yet"),
             freelancer &&
-              (freelancer.rating
-                ? `Rated ${freelancer.rating} of 5 (${freelancer.ratingCount})`
-                : "No ratings yet"),
+              ratingText(freelancer),
           ],
           [
             "Due",
@@ -208,23 +202,7 @@ function ClientProject() {
       />
 
       {projectStatus === "completed" && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b px-5 py-6 sm:px-10">
-          <p className="font-medium">Rate {freelancerName}</p>
-          <div className="flex gap-1.5">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <button
-                key={star}
-                type="button"
-                onClick={() => handleRate(star)}
-                aria-label={`${star} out of 5`}
-                aria-pressed={star === project.rating}
-                className={`size-9 font-medium transition-colors ${star <= (project.rating || 0) ? "bg-lilac text-ink" : "bg-panel text-dim hover:bg-lilac hover:text-ink"}`}
-              >
-                {star}
-              </button>
-            ))}
-          </div>
-        </div>
+        <ProjectReviews projectId={id} otherName={freelancerName} onReviewed={fetchFreelancer} />
       )}
 
       <ErrorText className="m-5 sm:m-10">{error}</ErrorText>

@@ -38,12 +38,12 @@ async function createProject(owner = client) {
 const move = (user, id, status, extra) =>
   as(user, "patch", `/projects/${id}`, { taskId: 1, status, ...extra });
 
-async function finishedProject() {
-  const id = await createProject();
-  await as(freelancer, "patch", `/projects/${id}/assign`);
-  await move(freelancer, id, "in_progress");
-  await move(freelancer, id, "submitted", { text: "Done" });
-  assert.equal((await move(client, id, "approved")).status, 200);
+async function finishedProject(owner = client, worker = freelancer) {
+  const id = await createProject(owner);
+  await as(worker, "patch", `/projects/${id}/assign`);
+  await move(worker, id, "in_progress");
+  await move(worker, id, "submitted", { text: "Done" });
+  assert.equal((await move(owner, id, "approved")).status, 200);
   return id;
 }
 
@@ -140,8 +140,8 @@ test("everything made in a demo is set to be deleted", async () => {
 
 test("a project remembers its steps once each", async () => {
   const id = await finishedProject();
-  await as(client, "patch", `/projects/${id}/rating`, { rating: 5 });
-  await as(client, "patch", `/projects/${id}/rating`, { rating: 4 });
+  await as(client, "put", `/projects/${id}/reviews`, { rating: 5 });
+  await as(client, "put", `/projects/${id}/reviews`, { rating: 4 });
   const { history } = (await as(client, "get", `/projects/${id}`)).body;
   assert.deepEqual(
     history.map((step) => step.event),
@@ -149,6 +149,73 @@ test("a project remembers its steps once each", async () => {
   );
   assert.equal(history[3].amount, 100);
   assert.equal(history[3].task, "One");
+});
+
+const review = (user, id, rating, text) =>
+  as(user, "put", `/projects/${id}/reviews`, { rating, text });
+const reviews = async (user, id) => (await as(user, "get", `/projects/${id}/reviews`)).body;
+const ratingOf = async (user) => {
+  const { rating, ratingCount } = (await as(client, "get", `/auth/users/${user._id}`)).body;
+  return [rating, ratingCount];
+};
+
+test("reviews stay hidden until both sides have written one", async () => {
+  const boss = await createUser("reviewclient", "client");
+  const worker = await createUser("reviewworker", "freelancer");
+  const id = await finishedProject(boss, worker);
+  assert.equal((await review(boss, id, 2, "Late")).status, 200);
+
+  let seen = await reviews(worker, id);
+  assert.equal(seen.theirs, null);
+  assert.equal(seen.theyReviewed, true);
+  assert.deepEqual(await ratingOf(worker), [null, 0], "the average must not give it away");
+  for (const path of [`/projects/${id}`, "/projects/mine", "/projects/stats"]) {
+    assert.doesNotMatch(JSON.stringify((await as(worker, "get", path)).body), /Late|"rating":2/, path);
+  }
+
+  assert.equal((await review(boss, id, 3, "A bit late")).status, 200, "can be changed while hidden");
+  assert.equal((await review(worker, id, 5, "Great client")).status, 200);
+  seen = await reviews(worker, id);
+  assert.deepEqual(seen.theirs, { rating: 3, text: "A bit late" });
+  assert.deepEqual((await reviews(boss, id)).theirs, { rating: 5, text: "Great client" });
+  assert.deepEqual(await ratingOf(worker), [3, 1]);
+  assert.deepEqual(await ratingOf(boss), [5, 1]);
+  const profile = (await as(worker, "get", `/auth/users/${boss._id}`)).body;
+  assert.equal(profile.reviews[0].text, "Great client");
+  assert.equal((await as(worker, "get", "/projects/stats")).body.rating, 3);
+
+  assert.equal((await review(worker, id, 1, "Revenge")).status, 409);
+  assert.equal((await review(boss, id, 1)).status, 409);
+  assert.equal((await review(otherFreelancer, id, 1)).status, 403);
+  assert.equal((await as(otherFreelancer, "get", `/projects/${id}/reviews`)).status, 403);
+});
+
+test("a lone review becomes public after 14 days, and then nobody can reply", async () => {
+  const boss = await createUser("lateclient", "client");
+  const worker = await createUser("lateworker", "freelancer");
+  const id = await finishedProject(boss, worker);
+  await review(worker, id, 4, "Fine");
+  const { closesAt } = await reviews(boss, id);
+  assert.equal(Math.round((new Date(closesAt) - Date.now()) / 864e5), 14);
+  await mongoose.models.Task.updateOne({ _id: id }, { reviewsCloseAt: new Date(Date.now() - 1000) });
+  const seen = await reviews(boss, id);
+  assert.deepEqual(seen.theirs, { rating: 4, text: "Fine" });
+  assert.equal(seen.canReview, false);
+  assert.equal((await review(boss, id, 1, "Revenge")).status, 409);
+  assert.deepEqual(await ratingOf(boss), [4, 1]);
+});
+
+test("ratings from before written reviews still count, and the freelancer can answer", async () => {
+  const boss = await createUser("oldclient", "client");
+  const worker = await createUser("oldworker", "freelancer");
+  const id = await finishedProject(boss, worker);
+  await mongoose.models.Task.updateOne({ _id: id }, { $set: { rating: 4 }, $unset: { reviewsCloseAt: "" } });
+  assert.deepEqual(await ratingOf(worker), [4, 1]);
+  assert.equal((await review(boss, id, 1)).status, 409);
+  assert.equal((await reviews(worker, id)).canReview, true);
+  assert.equal((await review(worker, id, 5)).status, 200);
+  assert.equal((await review(worker, id, 1)).status, 409);
+  assert.deepEqual(await ratingOf(boss), [5, 1]);
 });
 
 test("only the two people on a paid task can see its receipt", async () => {

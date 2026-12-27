@@ -36,7 +36,11 @@ const taskSchema = new mongoose.Schema({
     },
   ],
   dueDate: String,
+  // The client's rating and words, then the freelancer's. See reviews.js.
   rating: { type: Number, min: 1, max: 5 },
+  clientReview: { text: String, at: Date },
+  freelancerReview: { rating: { type: Number, min: 1, max: 5 }, text: String, at: Date },
+  reviewsCloseAt: Date,
   freelancerId: String,
   clientId: String,
   projectStatus: {

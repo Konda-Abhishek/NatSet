@@ -5,6 +5,7 @@ const Payout = require("../Models/Payout.js");
 const User = require("../Models/User.js");
 const razorpay = require("../razorpay");
 const { deadline, isHeld, release, acceptOverdue } = require("../escrow");
+const { REVIEW_FIELDS } = require("../reviews");
 const { checkWork } = require("../workChecker");
 const { pageSize, razorpayKeyId, aiChecksPerDay, reviewDays, reviewExtraDays } = require("../config");
 
@@ -27,8 +28,13 @@ const statusSchema = joi.object({
   }),
 });
 
+const withoutReviews = (project) =>
+  Object.fromEntries(
+    Object.entries(project.toObject()).filter(([name]) => !REVIEW_FIELDS.includes(name)),
+  );
+
 const withPayouts = async (project) => ({
-  ...project.toObject(),
+  ...withoutReviews(project),
   paysOnline: Boolean(razorpayKeyId),
   checksWork: aiChecksPerDay > 0,
   reviewExtraDays,
@@ -74,7 +80,7 @@ const getAllTasks = async (req, res) => {
     const data = await Task.find({
       clientId: req.user._id,
     }).sort({ _id: -1 });
-    res.json(data);
+    res.json(data.map(withoutReviews));
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch tasks" });
   }
@@ -194,7 +200,8 @@ const updateTaskStatus = async (req, res) => {
 const getMyProjects = async (req, res) => {
   try {
     await acceptOverdue({ freelancerId: req.user._id });
-    res.json(await Task.find({ freelancerId: req.user._id }).sort({ _id: -1 }));
+    const projects = await Task.find({ freelancerId: req.user._id }).sort({ _id: -1 });
+    res.json(projects.map(withoutReviews));
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch projects" });
   }
